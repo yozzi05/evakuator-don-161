@@ -26,7 +26,7 @@ export function OperatorBlock() {
         <li>Сайт: {SITE.url.replace('https://', '')}</li>
       </ul>
       {missing && (
-        <p className="rounded-xl border border-accent/40 bg-accent-soft p-4 text-[15px]">
+        <p className="border-l-2 border-line pl-4 text-[15px] text-muted">
           Полное наименование, ИНН и ОГРН оператора на исходном сайте не опубликованы. Владелец сайта добавит их до публикации.
         </p>
       )}

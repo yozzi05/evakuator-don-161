@@ -1,5 +1,6 @@
 import PageHeader from '@/components/PageHeader';
-import { CallStrip, DirectionsList } from '@/components/sections';
+import { DirectionsTable } from '@/components/home-client';
+import { CallStrip } from '@/components/sections';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
@@ -14,10 +15,10 @@ export default function Page() {
       <PageHeader
         crumbs={[{ href: '/napravleniya/', label: 'Направления' }]}
         title="Направления"
-        intro="Выберите направление — калькулятор сразу посчитает стоимость по дорожному маршруту. Любой другой город можно ввести в калькуляторе на главной."
+        intro="Цена по дорожному маршруту от центра до центра города. Другой город можно ввести в калькуляторе на главной."
       />
-      <div className="wrap">
-        <DirectionsList />
+      <div className="wrap pb-16 md:pb-20">
+        <DirectionsTable />
       </div>
       <CallStrip />
     </>

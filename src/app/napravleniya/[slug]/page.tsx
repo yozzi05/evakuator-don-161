@@ -6,7 +6,7 @@ import Calculator from '@/components/calc/Calculator';
 import DirectionCalc from '@/components/calc/DirectionCalc';
 import HeroHeading from '@/components/HeroHeading';
 import HeroPhoto from '@/components/HeroPhoto';
-import { Section, SharedBlock, TariffsBlock } from '@/components/sections';
+import { Section, SharedSection, TariffsBlock } from '@/components/sections';
 import { DIRECTIONS, findDirection } from '@/lib/directions';
 import { pageMeta } from '@/lib/seo';
 import { ROSTOV_POINT } from '@/lib/site';
@@ -28,9 +28,9 @@ export async function generateMetadata({ params }: PageProps<'/napravleniya/[slu
 export default async function Page({ params }: PageProps<'/napravleniya/[slug]'>) {
   const d = findDirection((await params).slug);
   if (!d) notFound();
-  const heading = <HeroHeading title={`Эвакуатор из Ростова-на-Дону ${d.title}`} subtitle={d.intro} />;
-  const headingBack = <HeroHeading title={`Эвакуатор ${d.titleBack} в Ростов-на-Дону`} subtitle={d.intro} />;
-  const media = <HeroPhoto />;
+  const heading = <HeroHeading title={`Эвакуатор из Ростова-на-Дону ${d.title}`} subtitle={`Обратно — ${d.titleBack} в Ростов — тоже возим.`} />;
+  const headingBack = <HeroHeading title={`Эвакуатор ${d.titleBack} в Ростов-на-Дону`} subtitle="Заберём машину и привезём в Ростов или область." />;
+  const media = <HeroPhoto photo="mercedes" />;
   return (
     <>
       <Breadcrumbs items={[{ href: '/napravleniya/', label: 'Направления' }, { href: `/napravleniya/${d.slug}/`, label: `Ростов — ${d.place.label}` }]} />
@@ -38,20 +38,17 @@ export default async function Page({ params }: PageProps<'/napravleniya/[slug]'>
         <DirectionCalc place={d.place} rostov={ROSTOV_POINT} heading={heading} headingBack={headingBack} media={media} />
       </Suspense>
       <Section title="Что важно знать">
-        <ul className="divided max-w-[820px] border-y border-line">
-          {d.notes.map((n) => <li key={n} className="py-3.5">{n}</li>)}
-          <li className="py-3.5">Итоговую стоимость диспетчер подтверждает до выезда.</li>
-          <li className="py-3.5">
-            <Link href={`/napravleniya/${d.slug}/?obratno=1`} className="font-semibold underline underline-offset-4">Посчитать обратно: {d.titleBack} в Ростов</Link>
-          </li>
+        <p className="max-w-[720px] text-ink-2">{d.intro}</p>
+        <ul className="rule mt-6 max-w-[820px] border-y border-line">
+          {d.notes.map((n) => <li key={n} className="py-4">{n}</li>)}
+          <li className="py-4">Окончательную цену диспетчер подтверждает до выезда.</li>
         </ul>
+        <Link href={`/napravleniya/${d.slug}/?obratno=1`} className="link mt-5 inline-flex min-h-11 items-center font-medium">Посчитать обратно: {d.titleBack} в Ростов</Link>
       </Section>
       {!d.place.inRegion && (
-        <Section tone="surface" title="Можно дешевле при гибких датах">
-          <SharedBlock />
-        </Section>
+        <SharedSection />
       )}
-      <Section title="Тарифы">
+      <Section tone="surface" title="Тарифы">
         <TariffsBlock />
       </Section>
     </>

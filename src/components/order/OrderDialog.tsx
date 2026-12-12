@@ -2,6 +2,7 @@
 
 import { apiFetch } from '@/lib/api-client';
 import Link from 'next/link';
+import { PhoneIcon } from '@/components/icons';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CONDITIONS, M4_DIRECTIONS, PHOTO_LIMITS, WAIT_OPTIONS, type LeadInput } from '@/lib/lead-schema';
 import { CITY_CATEGORIES, CITY_GROUPS, findCategory, formatRub, HEAVY_MASS_T } from '@/lib/pricing';
@@ -218,11 +219,11 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
         onClose();
       }}
       aria-labelledby={`${id}-t`}
-      className="m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-white p-0 text-ink sm:m-auto sm:h-fit sm:max-h-[min(92dvh,900px)] sm:max-w-[600px] sm:rounded-2xl sm:shadow-2xl"
+      className="m-0 h-[100dvh] max-h-none w-full max-w-none overflow-hidden bg-white p-0 text-ink sm:m-auto sm:h-fit sm:max-h-[min(92dvh,900px)] sm:max-w-[600px] sm:rounded-[var(--radius-block)] sm:shadow-[0_24px_64px_-24px_rgb(25_26_28/0.45)]"
     >
       <div className="flex h-full max-h-[inherit] flex-col">
         <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
-          <h2 id={`${id}-t`} className="text-lg font-bold sm:text-xl">{done ? 'Заявка' : title}</h2>
+          <h2 id={`${id}-t`} className="text-[19px] font-semibold tracking-[-0.01em] sm:text-[22px]">{done ? 'Заявка' : title}</h2>
           <button type="button" onClick={onClose} className="btn -mr-2 min-h-12 min-w-12 px-0 text-muted hover:text-ink" aria-label="Закрыть">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
@@ -233,15 +234,15 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
             {result.kind === 'demo' ? (
               <>
                 <p className="mb-2 text-lg font-semibold">Заявка не отправлена</p>
-                <p className="lead-text mb-5">{result.message} Введённые данные сохранены в этом браузере.</p>
+                <p className="t-lead mb-5">{result.message} Введённые данные сохранены в этом браузере.</p>
               </>
             ) : (
               <>
                 <p className="mb-2 text-lg font-semibold text-ok">{result.kind === 'duplicate' ? 'Эта заявка уже у диспетчера' : 'Заявка принята'}</p>
-                <p className="lead-text mb-5">Диспетчер перезвонит, уточнит детали и подтвердит итоговую стоимость до выезда.</p>
+                <p className="t-lead mb-5">Диспетчер перезвонит, уточнит детали и подтвердит итоговую стоимость до выезда.</p>
               </>
             )}
-            <a href={SITE.phoneHref} className="btn-primary w-full">Позвонить {SITE.phoneDisplay}</a>
+            <a href={SITE.phoneHref} className="btn-dark w-full"><PhoneIcon size={18} /><span className="tel">{SITE.phoneDisplay}</span></a>
             <button type="button" onClick={onClose} className="btn-outline mt-3 w-full">Закрыть</button>
           </div>
         ) : (
@@ -250,15 +251,15 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
               <Summary request={request} />
 
               {shared && (
-                <fieldset data-field="wait" tabIndex={-1} className="rounded-xl bg-accent-soft p-4">
+                <fieldset data-field="wait" tabIndex={-1} className="border-y border-line py-4">
                   <legend className="sr-only">Срок ожидания</legend>
                   <p className="font-semibold">Сколько можете подождать?</p>
                   <p className="mt-1 text-[15px] text-ink-2">
-                    При гибких датах подберём эвакуатор, который уже едет в нужную сторону — так перевозка может обойтись дешевле. Цена индивидуальна, её назовёт диспетчер; наличие попутной машины не гарантируется.
+                    Цену назовёт диспетчер после подбора. Если подходящего рейса не будет, предложим обычную перевозку.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Срок ожидания">
                     {WAIT_OPTIONS.map((w) => (
-                      <button key={w.id} type="button" role="radio" aria-checked={d.waitOption === w.id} className="chip" onClick={() => set('waitOption', w.id)}>
+                      <button key={w.id} type="button" role="radio" aria-checked={d.waitOption === w.id} className="opt" onClick={() => set('waitOption', w.id)}>
                         {w.label}
                       </button>
                     ))}
@@ -297,7 +298,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
                 <legend className="field-label">Состояние <Req /></legend>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Состояние">
                   {CONDITIONS.map((c) => (
-                    <button key={c.id} type="button" role="radio" aria-checked={d.condition === c.id} className="chip" onClick={() => set('condition', c.id)}>{c.label}</button>
+                    <button key={c.id} type="button" role="radio" aria-checked={d.condition === c.id} className="opt" onClick={() => set('condition', c.id)}>{c.label}</button>
                   ))}
                 </div>
                 <FieldError msg={errFor('condition')} />
@@ -305,12 +306,12 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
 
               <div>
                 <label className="flex min-h-12 cursor-pointer items-center gap-3">
-                  <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={d.massOver5t} onChange={(e) => set('massOver5t', e.target.checked)} />
+                  <input type="checkbox" className="size-5 shrink-0 accent-[#191a1c]" checked={d.massOver5t} onChange={(e) => set('massOver5t', e.target.checked)} />
                   <span>Масса свыше {HEAVY_MASS_T} т</span>
                 </label>
                 {askMass && (
-                  <div className="mt-2 grid gap-3 rounded-xl bg-surface p-3 sm:grid-cols-2">
-                    <p className="text-sm text-ink-2 sm:col-span-2">Расчёт остаётся прежним. По массе и габаритам диспетчер подберёт подходящую платформу.</p>
+                  <div className="mt-2 grid gap-3 border-l-2 border-line pl-4 sm:grid-cols-2">
+                    <p className="text-sm text-ink-2 sm:col-span-2">Цена не меняется — по массе и габаритам диспетчер подберёт платформу.</p>
                     <label><span className="field-label">Масса, т</span><input className="input" inputMode="decimal" value={d.massT} onChange={(e) => set('massT', e.target.value)} /></label>
                     <label><span className="field-label">Габариты (Д×Ш×В)</span><input className="input" placeholder="например, 7×2,5×3 м" value={d.dimensions} onChange={(e) => set('dimensions', e.target.value)} /></label>
                   </div>
@@ -320,19 +321,19 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
               <fieldset data-field="date" tabIndex={-1}>
                 <legend className="field-label">Когда <Req /></legend>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="chip" aria-pressed={d.asap} onClick={() => set('asap', true)}>Как можно скорее</button>
-                  <button type="button" className="chip" aria-pressed={!d.asap} onClick={() => set('asap', false)}>Выбрать дату</button>
+                  <button type="button" className="opt" aria-pressed={d.asap} onClick={() => set('asap', true)}>Как можно скорее</button>
+                  <button type="button" className="opt" aria-pressed={!d.asap} onClick={() => set('asap', false)}>Выбрать дату</button>
                 </div>
                 {!d.asap && <input type="date" aria-label="Дата перевозки" className="input mt-3" min={todayIso()} value={d.date} onChange={(e) => set('date', e.target.value)} />}
                 <FieldError msg={errFor('date')} />
               </fieldset>
 
-              <details className="group rounded-xl border border-line" open={!!(d.name || d.model || d.fromAddress || d.toAddress || d.comment || photos.length)}>
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-medium">
+              <details className="group border-y border-line" open={!!(d.name || d.model || d.fromAddress || d.toAddress || d.comment || photos.length)}>
+                <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
                   Дополнительно: имя, модель, адреса, фото
                   <svg className="transition-transform group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>
                 </summary>
-                <div className="space-y-4 border-t border-line p-4">
+                <div className="space-y-4 border-t border-line py-4">
                   <label className="block"><span className="field-label">Имя</span><input className="input" autoComplete="given-name" value={d.name} onChange={(e) => set('name', e.target.value)} /></label>
                   <label className="block"><span className="field-label">Марка и модель</span><input className="input" placeholder="например, Kia Rio" value={d.model} onChange={(e) => set('model', e.target.value)} /></label>
                   {request.service !== 'help' && (
@@ -348,7 +349,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
                       Добавить фото
                     </label>
                     {photos.length > 0 && (
-                      <ul className="divided mt-2 text-[15px]">
+                      <ul className="rule mt-2 text-[15px]">
                         {photos.map((p, i) => (
                           <li key={i} className="flex items-center justify-between gap-3 py-1.5">
                             <span className="truncate">{p.name}</span>
@@ -366,7 +367,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
 
               <label className="flex cursor-pointer items-start gap-3" data-field="consent" tabIndex={-1}>
-                <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-ink" checked={d.consent} onChange={(e) => set('consent', e.target.checked)} aria-invalid={!!errFor('consent')} />
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#191a1c]" checked={d.consent} onChange={(e) => set('consent', e.target.checked)} aria-invalid={!!errFor('consent')} />
                 <span className="text-[15px] text-ink-2">
                   Даю <Link href="/soglasie-na-obrabotku-personalnyh-dannyh/" target="_blank" className="underline">согласие на обработку персональных данных</Link> и принимаю условия{' '}
                   <Link href="/privacy/" target="_blank" className="underline">политики обработки персональных данных</Link>.
@@ -375,8 +376,8 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
               <FieldError msg={errFor('consent')} />
 
               {result?.kind === 'error' && !result.field && (
-                <div role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-[15px]">
-                  {result.message} <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>
+                <div role="alert" className="border-l-2 border-danger pl-4 text-[15px]">
+                  {result.message} <a href={SITE.phoneHref} className="tel font-semibold underline">{SITE.phoneDisplay}</a>
                 </div>
               )}
             </div>
@@ -384,7 +385,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
               <button type="submit" className="btn-primary w-full" disabled={sending}>
                 {sending ? 'Отправляем…' : shared ? 'Подобрать попутный эвакуатор' : request.service === 'help' ? 'Вызвать помощь' : 'Отправить заявку'}
               </button>
-              <p className="mt-2 text-center text-sm text-muted">или позвоните: <a href={SITE.phoneHref} className="font-semibold text-ink underline">{SITE.phoneDisplay}</a></p>
+              <p className="mt-2 text-center text-sm text-muted">или позвоните: <a href={SITE.phoneHref} className="tel font-semibold text-ink underline">{SITE.phoneDisplay}</a></p>
             </footer>
           </form>
         )}
@@ -406,7 +407,7 @@ function Summary({ request }: { request: OrderRequest }) {
   if (request.service === 'help') {
     const m = request.m4;
     return (
-      <dl className="divided rounded-xl bg-surface px-4 text-[15px]">
+      <dl className="rule border-y border-line text-[15px]">
         <Row k="Трасса" v={`М-4 «Дон»${m.km ? `, ${m.km} км` : ''}`} />
         <Row k="Направление" v={M4_DIRECTIONS.find((x) => x.id === m.direction)?.label ?? '—'} />
         {m.landmark && <Row k="Ориентир" v={m.landmark} />}
@@ -417,9 +418,9 @@ function Summary({ request }: { request: OrderRequest }) {
   const c = request.calc;
   const total = c.quote.total === null ? 'договорная' : `от ${formatRub(c.quote.total)}`;
   return (
-    <dl className="divided rounded-xl bg-surface px-4 text-[15px]">
+    <dl className="rule border-y border-line text-[15px]">
       {c.mode === 'intercity' ? (
-        <Row k="Маршрут" v={`${c.from?.label} → ${c.to?.label}, ${c.distanceKm} км${c.distanceSource === 'manual' ? ' (по вашему расстоянию)' : ''}`} />
+        <Row k="Маршрут" v={`${c.from?.label} — ${c.to?.label}, ${c.distanceKm} км${c.distanceSource === 'manual' ? ' (по вашему расстоянию)' : ''}`} />
       ) : (
         <Row k="По Ростову" v={findCategory(c.categoryId)?.label ?? ''} />
       )}

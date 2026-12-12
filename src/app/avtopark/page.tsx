@@ -1,5 +1,7 @@
 import PageHeader from '@/components/PageHeader';
-import { CallStrip, Gallery, Section } from '@/components/sections';
+import { Gallery } from '@/components/home-client';
+import { CallStrip } from '@/components/sections';
+import { GALLERY_ALL } from '@/lib/gallery';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
@@ -14,11 +16,11 @@ export default function Page() {
       <PageHeader
         crumbs={[{ href: '/avtopark/', label: 'Автопарк' }]}
         title="Автопарк"
-        intro="Эвакуаторы со сдвижной платформой. Ниже — реальные фото нашей техники с разным транспортом. Для тяжёлой техники и грузов свыше 5 т диспетчер подбирает подходящую платформу по массе и габаритам."
+        intro="Эвакуаторы со сдвижной платформой — на фото наши рейсы. Для техники тяжелее 5 т платформу диспетчер подберёт по массе и габаритам."
       />
-      <Section title="Техника в работе">
-        <Gallery />
-      </Section>
+      <div className="wrap pb-16 md:pb-24">
+        <Gallery items={GALLERY_ALL} />
+      </div>
       <CallStrip text="Не уверены, подойдёт ли платформа? Спросите диспетчера." />
     </>
   );

@@ -1,42 +1,90 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+/* Golos Text — локальные файлы (OFL), переменная насыщенность 400–900 */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("./fonts/golos-text-cyrillic-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("./fonts/golos-text-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("./fonts/golos-text-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
-  --font-sans: var(--font-onest), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #1d2126;
-  --color-ink-2: #3a4049;
-  --color-muted: #5d6570;
-  --color-line: #e3e6ea;
-  --color-surface: #f5f6f7;
-  --color-accent: #ff641e;
-  --color-accent-hover: #f0560f;
-  --color-accent-ink: #1a1a1a;
-  --color-accent-soft: #fff1ea;
+  --font-sans: "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* палитра */
+  --color-white: #ffffff;
+  --color-surface: #f4f5f6;
+  --color-ink: #191a1c;
+  --color-ink-2: #3d4045;
+  --color-muted: #62666b;
+  --color-line: #e3e5e7;
+  --color-accent: #ffda00;
+  --color-accent-hover: #f2ce00;
+  --color-dark: #191a1c;
+  --color-dark-2: #26282b;
   --color-ok: #1d7a45;
   --color-danger: #b42318;
-  --radius-card: 14px;
+
+  /* радиусы */
+  --radius-ctl: 10px;   /* кнопки и поля */
+  --radius-photo: 14px; /* крупные фото */
+  --radius-block: 16px; /* функциональные блоки */
+
+  --breakpoint-xs: 400px;
 }
 
 @layer base {
+  /* элементы сетки не распирают колонку длинным содержимым */
+  .grid > * { min-width: 0; }
+
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 80px;
+    scroll-padding-top: 88px;
   }
   body {
     @apply bg-white text-ink antialiased;
-    font-feature-settings: "tnum" 0;
+    font-size: 16px;
+    line-height: 1.55;
   }
-  h1, h2, h3 { @apply text-ink; text-wrap: balance; letter-spacing: -0.015em; }
-  p { text-wrap: pretty; }
+  @media (min-width: 1024px) {
+    body { font-size: 17px; }
+  }
+  h1, h2, h3, h4 {
+    @apply text-ink;
+    text-wrap: balance;
+    font-weight: 600;
+  }
+  p, li, dd, dt { text-wrap: pretty; }
+  a { -webkit-tap-highlight-color: transparent; }
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
-    border-radius: 6px;
   }
-  input, select, textarea, button { font: inherit; }
+  .on-dark :focus-visible { outline-color: var(--color-accent); }
+  input, select, textarea, button { font: inherit; color: inherit; }
   /* поля от 16 px — без автоматического зума на iOS */
   input, select, textarea { font-size: 16px; }
   [hidden] { display: none !important; }
+  ::selection { background: var(--color-accent); color: var(--color-ink); }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -44,38 +92,205 @@
 }
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6; }
-  .btn, .btn-primary, .btn-dark, .btn-outline {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-60;
+  /* сетка: 1360 px контента + поля 16/20/32/48/64 */
+  .wrap {
+    --gutter: 16px;
+    width: 100%;
+    margin-inline: auto;
+    max-width: calc(1360px + 2 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+  @media (min-width: 400px) { .wrap { --gutter: 20px; } }
+  @media (min-width: 768px) { .wrap { --gutter: 32px; } }
+  @media (min-width: 1024px) { .wrap { --gutter: 48px; } }
+  @media (min-width: 1440px) { .wrap { --gutter: 64px; } }
+
+  /* типографика */
+  .t-h1 {
+    font-size: clamp(32px, 4.3vw, 62px);
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    font-weight: 650;
+  }
+  .t-h2 {
+    font-size: clamp(26px, 3vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.022em;
+    font-weight: 600;
+  }
+  .t-h3 {
+    font-size: clamp(20px, 1.8vw, 26px);
+    line-height: 1.22;
+    letter-spacing: -0.012em;
+    font-weight: 600;
+  }
+  .t-lead {
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--color-muted);
+  }
+  @media (min-width: 1024px) { .t-lead { font-size: 18px; } }
+  .t-small { font-size: 14px; line-height: 1.5; color: var(--color-muted); }
+  @media (min-width: 1024px) { .t-small { font-size: 15px; } }
+  .t-num { font-variant-numeric: tabular-nums; }
+
+  /* неразрывные фрагменты: «Ростов-на-Дону», цены, телефон */
+  .nw { white-space: nowrap; }
+  .tel {
+    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* кнопки */
+  .btn, .btn-primary, .btn-dark, .btn-outline, .btn-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: var(--radius-ctl);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn-primary { @apply bg-accent text-accent-ink hover:bg-accent-hover; }
-  .btn-dark { @apply bg-ink text-white hover:bg-ink-2; }
-  .btn-outline { @apply border border-line bg-white text-ink hover:border-ink; }
-  .field-label { @apply mb-1.5 block text-sm font-medium text-ink-2; }
+  .btn svg, .btn-primary svg, .btn-dark svg, .btn-outline svg, .btn-light svg { flex-shrink: 0; }
+  .btn:disabled, .btn-primary:disabled, .btn-dark:disabled, .btn-outline:disabled { cursor: not-allowed; opacity: 0.55; }
+  .btn-primary { background: var(--color-accent); color: var(--color-ink); }
+  .btn-primary:hover { background: var(--color-accent-hover); }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-dark:hover { background: #33363a; }
+  .btn-outline { border: 1px solid #c9ccd0; background: #fff; color: var(--color-ink); }
+  .btn-outline:hover { border-color: var(--color-ink); }
+  .btn-light { border: 1px solid rgb(255 255 255 / 0.32); color: #fff; }
+  .btn-light:hover { border-color: #fff; }
+
+  /* текстовая ссылка с подчёркиванием */
+  .link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: rgb(25 26 28 / 0.35);
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover { text-decoration-color: currentColor; }
+  .on-dark .link { text-decoration-color: rgb(255 255 255 / 0.4); }
+  .on-dark .link:hover { text-decoration-color: #fff; }
+
+  /* поля */
+  .field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--color-ink-2); }
   .input {
-    @apply block min-h-12 w-full rounded-xl border border-line bg-white px-3.5 text-base text-ink placeholder:text-muted/70 transition-colors;
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid #cfd2d6;
+    border-radius: var(--radius-ctl);
+    background: #fff;
+    font-size: 16px;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .input:focus { @apply border-ink outline-none; box-shadow: 0 0 0 3px rgb(255 100 30 / 0.25); }
-  .chip {
-    @apply inline-flex min-h-12 items-center rounded-full border border-line bg-white px-4 py-2 text-left text-[15px] leading-snug font-medium text-ink transition-colors hover:border-ink;
+  textarea.input { padding-block: 12px; }
+  .input::placeholder { color: #8b8f94; }
+  .input:hover { border-color: #a9adb2; }
+  .input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+  .input[aria-invalid="true"] { border-color: var(--color-danger); }
+
+  /* выбор варианта (вместо «пилюль») */
+  .opt {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 1px solid #cfd2d6;
+    border-radius: var(--radius-ctl);
+    background: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    transition: border-color 0.15s;
   }
-  .chip[aria-pressed="true"], .chip[aria-checked="true"] { @apply border-ink bg-ink text-white; }
-  /* ряд чипов: на телефоне — горизонтальная прокрутка, на широких — перенос */
-  .chip-row { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0; scrollbar-width: none; }
-  .chip-row > .chip { white-space: nowrap; flex-shrink: 0; }
-  .eyebrow { @apply text-sm font-semibold text-accent-hover; }
-  .h2 { @apply text-[26px] leading-tight font-bold sm:text-[34px]; }
-  .lead-text { @apply text-[17px] leading-relaxed text-ink-2; }
-  .divided > * + * { @apply border-t border-line; }
-  .prose-doc h2 { @apply mt-8 mb-3 text-xl font-bold; }
-  .prose-doc p, .prose-doc li { @apply leading-relaxed text-ink-2; }
-  .prose-doc ul { @apply my-3 list-disc space-y-1.5 pl-5; }
-  .prose-doc p { @apply my-3; }
+  .opt:hover { border-color: var(--color-ink); }
+  .opt[aria-pressed="true"], .opt[aria-checked="true"] {
+    border-color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .opt[aria-pressed="true"]::before, .opt[aria-checked="true"]::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+
+  /* текстовые вкладки с жёлтой линией */
+  .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--color-line); }
+  .tab {
+    position: relative;
+    min-height: 44px;
+    padding: 0 0 2px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--color-muted);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .tab:hover { color: var(--color-ink); }
+  .tab[aria-selected="true"] { color: var(--color-ink); font-weight: 600; }
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+  .mobile-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 16px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .on-dark .tabs { border-color: rgb(255 255 255 / 0.15); }
+  .on-dark .tab { color: rgb(255 255 255 / 0.6); }
+  .on-dark .tab[aria-selected="true"] { color: #fff; }
+
+  .rule > * + * { border-top: 1px solid var(--color-line); }
+
+  .prose-doc { max-width: 760px; }
+  .prose-doc h2 { margin: 40px 0 12px; font-size: 22px; line-height: 1.25; }
+  .prose-doc p, .prose-doc li { color: var(--color-ink-2); line-height: 1.65; }
+  .prose-doc ul { margin: 12px 0; padding-left: 20px; list-style: disc; }
+  .prose-doc li + li { margin-top: 6px; }
+  .prose-doc p { margin: 12px 0; }
+  .prose-doc a { text-decoration: underline; text-underline-offset: 3px; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
-/* Leaflet: кнопки зума от 44 px и в стиле сайта */
+/* Leaflet в стиле сайта */
 .leaflet-container { font: inherit; background: var(--color-surface); }
 .leaflet-touch .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; }
+.leaflet-bar { border: 1px solid var(--color-line) !important; box-shadow: none !important; border-radius: 8px !important; overflow: hidden; }
+.leaflet-control-attribution { font-size: 11px; }
 
-dialog::backdrop { background: rgb(15 18 22 / 0.55); }
+dialog::backdrop { background: rgb(15 16 18 / 0.6); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 0.4s ease-out both; }

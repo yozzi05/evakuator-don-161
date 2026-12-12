@@ -1,16 +1,29 @@
 import type { ReactNode } from 'react';
-import { formatRub, INTERCITY } from '@/lib/pricing';
+import { CITY_FROM, formatRub, INTERCITY } from '@/lib/pricing';
+import { T } from '@/lib/typo';
 
-export default function HeroHeading({ title, subtitle, priceLine = true, extra }: { title: string; subtitle?: string; priceLine?: boolean; extra?: ReactNode }) {
+/**
+ * Заголовок первого экрана и тариф — типографикой, без плашек.
+ * tariff: межгород (60 ₽/км), город (от 1 790 ₽) или без тарифа.
+ */
+export default function HeroHeading({ title, subtitle, tariff = 'intercity', extra }: { title: string; subtitle?: string; tariff?: 'intercity' | 'city' | false; extra?: ReactNode }) {
   return (
     <div>
-      <h1 className="text-[30px] leading-[1.1] font-bold sm:text-[40px] lg:text-[44px]">{title}</h1>
-      {subtitle && <p className="lead-text mt-3 max-w-[560px]">{subtitle}</p>}
-      {priceLine && (
-        <p className="mt-4 inline-flex flex-wrap items-baseline gap-x-2 rounded-xl bg-accent-soft px-3.5 py-2 text-[17px] font-semibold">
-          <span>{INTERCITY.perKm}&nbsp;₽/км в одну сторону</span>
-          <span className="text-ink-2">+ погрузка от {formatRub(INTERCITY.loading)}</span>
-        </p>
+      <h1 className="t-h1 max-w-[13em]"><T>{title}</T></h1>
+      {subtitle && <p className="t-lead mt-4 max-w-[34em] lg:mt-5"><T>{subtitle}</T></p>}
+      {tariff && (
+        <div className="mt-6 flex items-center gap-4 lg:mt-8 lg:gap-5">
+          <p className="t-num shrink-0 text-[34px] leading-none font-semibold tracking-[-0.03em] lg:text-[46px]">
+            {tariff === 'intercity' ? <span className="nw">{INTERCITY.perKm}&nbsp;₽/км</span> : <span className="nw">от&nbsp;{formatRub(CITY_FROM)}</span>}
+          </p>
+          <p className="border-l border-line pl-4 text-[14px] leading-snug text-muted lg:pl-5 lg:text-[15px]">
+            {tariff === 'intercity' ? (
+              <>В одну сторону.<br />Погрузка <span className="nw">от {formatRub(INTERCITY.loading)}</span>.</>
+            ) : (
+              <>По Ростову.<br />Зависит от типа транспорта.</>
+            )}
+          </p>
+        </div>
       )}
       {extra}
     </div>

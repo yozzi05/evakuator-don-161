@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { Onest } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -7,8 +6,6 @@ import MobileBar from '@/components/MobileBar';
 import OrderProvider from '@/components/order/OrderProvider';
 import JsonLd from '@/components/JsonLd';
 import { SITE } from '@/lib/site';
-
-const onest = Onest({ variable: '--font-onest', subsets: ['latin', 'cyrillic'], display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -25,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="ru" className={onest.variable}>
+    <html lang="ru">
       <body className="flex min-h-dvh flex-col">
         <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-3 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
           Перейти к содержанию

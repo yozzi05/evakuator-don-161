@@ -6,14 +6,17 @@ import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GeoPoint, RouteResult } from '@/lib/geo';
 import {
-  calcCity, calcIntercity, CITY_CATEGORIES, CITY_GROUPS, CONDITIONS, findCategory, formatRub, INFO_FLAGS,
-  INTERCITY, MAX_BLOCKED_WHEELS, NO_EXTRAS, SURCHARGES, type Extras, type Quote,
+  calcCity, calcIntercity, CONDITIONS, findCategory, formatRub, INFO_FLAGS,
+  MAX_BLOCKED_WHEELS, NO_EXTRAS, SURCHARGES, type Extras, type Quote,
 } from '@/lib/pricing';
-import { QUICK_FAR, QUICK_NEAR } from '@/lib/directions';
+import { POPULAR_TO, QUICK_NEAR } from '@/lib/directions';
 import { ROSTOV_POINT, SITE } from '@/lib/site';
 import { formatDuration } from '@/lib/format';
 import { useOrder } from '@/components/order/OrderProvider';
+import { ChevronDown, SwapHIcon, SwapIcon } from '@/components/icons';
+import { T } from '@/lib/typo';
 import PlaceInput, { type PlaceInputHandle } from './PlaceInput';
+import CategoryField, { type CategoryFieldHandle } from './CategoryField';
 
 const RouteMap = dynamic(() => import('./RouteMap'), { ssr: false });
 
@@ -21,8 +24,11 @@ type Mode = 'intercity' | 'city';
 type RouteState = { status: 'idle' } | { status: 'ok'; key: string; route: RouteResult } | { status: 'error'; key: string; reason: string };
 
 const pairKey = (a: GeoPoint | null, b: GeoPoint | null) => (a && b ? `${a.lat},${a.lon};${b.lat},${b.lon}` : '');
-
 const STORE_KEY = 'evak161-calc';
+const FROM_SUGGESTIONS = [ROSTOV_POINT, ...QUICK_NEAR];
+
+/** Событие «сфокусировать поле „Куда“» — для кнопок вне калькулятора. */
+export const FOCUS_TO_EVENT = 'evak161:focus-to';
 
 interface Props {
   heading: ReactNode;
@@ -39,30 +45,19 @@ function haversine(a: GeoPoint, b: GeoPoint) {
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 
+const MSG_FROM = 'Укажите, откуда забрать машину';
+const MSG_TO = 'Укажите, куда доставить машину';
+
 function pointsProblem(from: GeoPoint | null, to: GeoPoint | null): string | null {
-  if (!from) return 'Укажите, откуда забрать машину';
-  if (!to) return 'Укажите, куда доставить машину';
+  if (!from) return MSG_FROM;
+  if (!to) return MSG_TO;
   if (haversine(from, to) < 0.3) return 'Точки совпадают — укажите разные места';
-  if (from.settlement && from.settlement.toLowerCase() === to.settlement.toLowerCase() && from.inRegion === to.inRegion) {
-    return 'same-settlement';
-  }
+  if (from.settlement && from.settlement.toLowerCase() === to.settlement.toLowerCase() && from.inRegion === to.inRegion) return 'same-settlement';
   return null;
 }
 
-function useIsDesktop() {
-  const [v, setV] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const on = () => setV(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return v;
-}
-
 export default function Calculator({ heading, media, initialMode = 'intercity', initialFrom, initialTo, autoCalc }: Props) {
-  const { setSnapshot, openOrder } = useOrder();
+  const { setSnapshot, openOrder, wantShared, setWantShared } = useOrder();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [from, setFrom] = useState<GeoPoint | null>(initialFrom ?? ROSTOV_POINT);
   const [to, setTo] = useState<GeoPoint | null>(initialTo ?? null);
@@ -71,14 +66,12 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
   const [useManual, setUseManual] = useState(false);
   const [extras, setExtras] = useState<Extras>(NO_EXTRAS);
   const [categoryId, setCategoryId] = useState<string>('');
-  const [catQuery, setCatQuery] = useState('');
   const [calculated, setCalculated] = useState(!!(autoCalc && initialFrom && initialTo));
   const [problem, setProblem] = useState<string | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
-  const isDesktop = useIsDesktop();
   const [nonce, setNonce] = useState(0);
   const fromRef = useRef<PlaceInputHandle>(null);
   const toRef = useRef<PlaceInputHandle>(null);
+  const catRef = useRef<CategoryFieldHandle>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
 
@@ -88,11 +81,10 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
     restored.current = true;
     if (initialTo) return;
     try {
-      // восстановление из хранилища браузера возможно только после гидратации
       const s = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
       if (!s) return;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- синхронизация с sessionStorage
-      setMode(s.mode ?? 'intercity');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- синхронизация с sessionStorage после гидратации
+      setMode(s.mode ?? initialMode);
       if (s.from) setFrom(s.from);
       if (s.to) setTo(s.to);
       if (s.extras) setExtras({ ...NO_EXTRAS, ...s.extras });
@@ -101,7 +93,7 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
       if (s.useManual) setUseManual(true);
       if (s.calculated) setCalculated(true);
     } catch {}
-  }, [initialTo]);
+  }, [initialTo, initialMode]);
 
   useEffect(() => {
     try {
@@ -109,8 +101,17 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
     } catch {}
   }, [mode, from, to, extras, categoryId, manualKm, useManual, calculated]);
 
+  // «Подобрать рейс» из другой секции: перейти к полю «Куда»
+  useEffect(() => {
+    const on = () => {
+      setMode('intercity');
+      document.getElementById('calc')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => toRef.current?.focus(), 450);
+    };
+    window.addEventListener(FOCUS_TO_EVENT, on);
+    return () => window.removeEventListener(FOCUS_TO_EVENT, on);
+  }, []);
 
-  // проблема с точками вычисляется из текущего ввода
   const pointsIssue = mode === 'intercity' && calculated ? pointsProblem(from, to) : null;
   const shownProblem = pointsIssue ?? problem;
   // выбор точки снимает старое сообщение «укажите, откуда/куда»
@@ -122,7 +123,6 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
     () => (routeState.status !== 'idle' && routeState.key === currentKey ? routeState : { status: 'idle' }),
     [routeState, currentKey],
   );
-  // ожидание ответа для текущей пары точек
   const routeLoading = mode === 'intercity' && calculated && !useManual && !shownProblem && rs.status === 'idle';
 
   // пересчёт при изменении точек после первого расчёта
@@ -168,15 +168,25 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
     });
   }, [quote, mode, from, to, extras, categoryId, useManual, setSnapshot]);
 
+  function scrollToResult() {
+    requestAnimationFrame(() => {
+      const el = resultRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.6 || r.top < 60) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   async function onCalculate() {
     if (mode === 'city') {
       if (!categoryId) {
         setProblem('Выберите тип транспорта');
+        catRef.current?.focus();
         return;
       }
       setProblem(null);
       setCalculated(true);
-      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      scrollToResult();
       return;
     }
     const a = from ?? (await fromRef.current?.resolve()) ?? null;
@@ -194,232 +204,219 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
       setNonce((n) => n + 1);
     }
     setCalculated(true);
-    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+    scrollToResult();
   }
 
-  function swap() {
-    setFrom(to);
-    setTo(from);
+  function switchMode(m: Mode) {
+    setMode(m);
+    setProblem(null);
+    setCalculated(false);
   }
 
-  function editRoute() {
-    toRef.current?.focus();
-    document.getElementById('calc')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  function startShared() {
+    if (quote && mode === 'intercity') openOrder({ service: 'shared', calc: snapshotFor() });
+    else {
+      setWantShared(true);
+      switchMode('intercity');
+      toRef.current?.focus();
+    }
   }
 
   const route = rs.status === 'ok' ? rs.route : null;
   const showMap = mode === 'intercity' && !useManual && !!route && !!from && !!to && !shownProblem;
   const cityOnly = from && to && (from.kind === 'city' || to.kind === 'city');
   const outside = from && to && !from.inRegion && !to.inRegion;
-  const cats = CITY_CATEGORIES.filter((c) => !catQuery || c.label.toLowerCase().includes(catQuery.trim().toLowerCase()));
-
-  const mapEl = showMap ? <RouteMap geometry={route!.geometry} from={from!} to={to!} className="h-full min-h-[320px] w-full" /> : null;
+  const sharedFirst = wantShared && mode === 'intercity';
 
   return (
-    <section id="calc" className="border-b border-line bg-white">
-      <div className="wrap grid gap-6 pt-6 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pt-10 lg:pb-14">
-        <div className="min-w-0">
-          {heading}
+    <section id="calc" aria-label="Расчёт стоимости" className="pt-6 pb-12 lg:pt-10 lg:pb-16">
+      <div className="wrap flex flex-col lg:grid lg:grid-cols-12 lg:gap-x-10 xl:gap-x-14">
+        {/* заголовок и тариф */}
+        <div className="order-1 min-w-0 lg:col-span-5 lg:row-start-1 lg:self-center">{heading}</div>
 
-          <div className="mt-5 rounded-2xl border border-line p-4 sm:p-5">
-            <div role="tablist" aria-label="Тип перевозки" className="grid grid-cols-2 rounded-xl bg-surface p-1">
-              {(['intercity', 'city'] as const).map((m) => (
-                <button
-                  key={m}
-                  role="tab"
-                  type="button"
-                  aria-selected={mode === m}
-                  onClick={() => { setMode(m); setProblem(null); setCalculated(false); }}
-                  className={`min-h-11 rounded-lg text-[15px] font-semibold transition-colors ${mode === m ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-                >
-                  {m === 'intercity' ? 'Межгород' : 'По Ростову'}
-                </button>
-              ))}
-            </div>
-
-            {mode === 'intercity' ? (
-              <div className="mt-4">
-                <div className="flex items-center gap-2">
-                  <div className="grid min-w-0 flex-1 gap-3">
-                    <PlaceInput ref={fromRef} label="Откуда" value={from} onChange={pickFrom} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, откуда забрать машину'} />
-                    <PlaceInput ref={toRef} label="Куда" value={to} onChange={pickTo} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, куда доставить машину'} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={swap}
-                    aria-label="Поменять «Откуда» и «Куда» местами"
-                    className="mt-7 flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink hover:border-ink"
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  </button>
-                </div>
-                <div className="mt-3 space-y-2">
-                  <div className="chip-row" role="group" aria-label="Быстрый выбор: рядом с Ростовом">
-                    {QUICK_NEAR.map((p) => (
-                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => pickTo(p)}>{p.label}</button>
-                    ))}
-                  </div>
-                  <div className="chip-row items-center" role="group" aria-label="Примеры дальних направлений">
-                    <span className="shrink-0 text-sm text-muted">Дальние, например:</span>
-                    {QUICK_FAR.map((p) => (
-                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => pickTo(p)}>{p.label}</button>
-                    ))}
-                  </div>
-                </div>
+        {/* фото → карта маршрута после расчёта */}
+        <div className="order-4 mt-10 min-w-0 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:mt-0">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[var(--radius-photo)] bg-surface md:aspect-[16/9] lg:aspect-auto lg:h-[clamp(300px,calc(100svh-340px),580px)]">
+            {showMap ? (
+              <div key={currentKey} className="fade-in absolute inset-0">
+                <RouteMap geometry={route!.geometry} from={from!} to={to!} className="h-full w-full" />
               </div>
             ) : (
-              <div className="mt-4">
-                <label className="field-label" htmlFor="cat-q">Тип транспорта</label>
-                <input id="cat-q" className="input" placeholder="Поиск: кроссовер, Газель, трактор…" value={catQuery} onChange={(e) => setCatQuery(e.target.value)} />
-                <div role="radiogroup" aria-label="Тип транспорта" className="mt-2 max-h-72 overflow-y-auto rounded-xl border border-line">
-                  {CITY_GROUPS.map((g) => {
-                    const list = cats.filter((c) => c.group === g);
-                    if (!list.length) return null;
-                    return (
-                      <div key={g}>
-                        <p className="sticky top-0 bg-surface px-3.5 py-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{g}</p>
-                        {list.map((c) => (
-                          <label key={c.id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-line px-3.5 first-of-type:border-t-0 hover:bg-surface">
-                            <span className="flex items-center gap-3">
-                              <input type="radio" name="city-cat" className="size-5 shrink-0 accent-ink" checked={categoryId === c.id} onChange={() => { setCategoryId(c.id); setProblem(null); }} />
-                              {c.label}
-                            </span>
-                            <span className="shrink-0 text-[15px] text-muted">{c.price ? `от ${formatRub(c.price)}` : 'договорная'}</span>
-                          </label>
-                        ))}
-                      </div>
-                    );
-                  })}
-                  {!cats.length && <p className="px-3.5 py-3 text-muted">Не нашли. Позвоните — подскажем.</p>}
-                </div>
-                {findCategory(categoryId)?.note && <p className="mt-2 text-sm text-muted">{findCategory(categoryId)!.note}</p>}
-              </div>
-            )}
-
-            {shownProblem && shownProblem !== 'same-settlement' && <p role="alert" className="mt-3 text-[15px] font-medium text-danger">{shownProblem}</p>}
-            {shownProblem === 'same-settlement' && (
-              <div role="alert" className="mt-3 rounded-xl bg-surface p-3 text-[15px]">
-                Обе точки в одном населённом пункте, а межгородской тариф действует между разными.{' '}
-                {from?.settlement === 'Ростов-на-Дону' ? (
-                  <button type="button" className="font-semibold underline" onClick={() => { setMode('city'); setProblem(null); setCalculated(false); }}>Посчитать по Ростову</button>
-                ) : (
-                  <>Стоимость подскажет диспетчер: <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a></>
-                )}
-              </div>
-            )}
-
-            <button type="button" onClick={onCalculate} className="btn-primary mt-4 w-full" disabled={routeLoading}>
-              {routeLoading ? 'Строим маршрут…' : 'Рассчитать стоимость'}
-            </button>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[15px]">
-              <a href={SITE.phoneHref} className="inline-flex min-h-11 items-center gap-2 font-semibold">
-                <PhoneIcon /> {SITE.phoneDisplay}
-              </a>
-              <Link href="/uslugi/m4-don/" className="inline-flex min-h-11 items-center font-medium text-accent-hover underline underline-offset-4">Сломались на трассе?</Link>
-            </div>
-          </div>
-
-          {/* ---------- результат ---------- */}
-          <div ref={resultRef} aria-live="polite" className="scroll-mt-24">
-            {mode === 'intercity' && calculated && !shownProblem && rs.status === 'error' && !useManual && (
-              <div className="mt-4 rounded-2xl border border-line p-4 sm:p-5">
-                <p className="font-semibold">Не удалось построить маршрут</p>
-                <p className="mt-1 text-[15px] text-ink-2">
-                  {rs.status === 'error' && rs.reason === 'same' ? 'Точки слишком близко.' : 'Сервис маршрутов сейчас недоступен.'} Если знаете расстояние, посчитаем по нему — или позвоните диспетчеру.
-                </p>
-                <ManualKm value={manualKm} onChange={setManualKm} onApply={() => setUseManual(true)} />
-              </div>
-            )}
-
-            {quote && (
-              <div className="mt-4 rounded-2xl border-2 border-ink p-4 sm:p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className="text-[15px] text-muted">
-                    {mode === 'intercity'
-                      ? <>{from?.label} → {to?.label}{route && !useManual ? `, ≈ ${formatDuration(route.durationMin)} в пути` : ''}</>
-                      : findCategory(categoryId)?.label}
-                  </p>
-                  <button type="button" onClick={mode === 'intercity' ? editRoute : () => document.getElementById('cat-q')?.focus()} className="min-h-11 text-[15px] font-medium underline underline-offset-4">
-                    {mode === 'intercity' ? 'Изменить маршрут' : 'Изменить тип'}
-                  </button>
-                </div>
-                <p className="mt-1 text-[40px] leading-none font-bold tracking-tight sm:text-[46px]">
-                  {quote.total === null ? 'Договорная' : <>от {formatRub(quote.total)}</>}
-                </p>
-                {useManual && <p className="mt-1 text-sm font-medium text-accent-hover">Рассчитано по вашему расстоянию</p>}
-                {quote.total !== null && (
-                  <dl className="divided mt-4 text-[15px]">
-                    {quote.lines.map((l) => (
-                      <div key={l.label} className="flex justify-between gap-4 py-2">
-                        <dt className="text-ink-2">{l.label}</dt>
-                        <dd className="shrink-0 font-medium">{l.from ? 'от ' : ''}{formatRub(l.amount)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {quote.total === null && <p className="mt-2 text-[15px] text-ink-2">Для этой техники цена по городу договорная — диспетчер назовёт её по телефону.</p>}
-
-                <Extras extras={extras} setExtras={setExtras} />
-
-                {mode === 'intercity' && cityOnly && !useManual && (
-                  <p className="mt-3 text-sm text-muted">Указан город без адреса — расстояние посчитано до центра. Точные адреса уточнят километраж.</p>
-                )}
-                {mode === 'intercity' && (
-                  <p className="mt-2 text-sm text-muted">Для техники тяжелее 5 т расчёт тот же — диспетчер подберёт платформу по массе и габаритам.</p>
-                )}
-                {outside && (
-                  <div className="mt-3 rounded-xl bg-accent-soft p-3 text-[15px]">
-                    Обе точки за пределами Ростовской области. Мы базируемся в Ростове — возможность такой перевозки уточните у диспетчера:{' '}
-                    <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>
-                  </div>
-                )}
-                <p className="mt-3 text-sm text-muted">Итоговую стоимость диспетчер подтверждает до выезда.</p>
-
-                <div className="mt-4 grid gap-2.5">
-                  <button type="button" className="btn-primary w-full" onClick={() => openOrder({ service: 'individual', calc: snapshotFor() })}>
-                    Заказать перевозку
-                  </button>
-                  {mode === 'intercity' && (
-                    <>
-                      <button type="button" className="btn-outline w-full" onClick={() => openOrder({ service: 'shared', calc: snapshotFor() })}>
-                        Подобрать попутный эвакуатор
-                      </button>
-                      <p className="text-sm text-muted">Если даты гибкие, подберём машину, которая уже едет в вашу сторону, — так бывает дешевле. Цена индивидуальна.</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {mode === 'intercity' && quote && !useManual && (
-              <button type="button" onClick={() => setUseManual(true)} className="mt-2 min-h-11 text-sm text-muted underline underline-offset-4">
-                Посчитать по известному расстоянию
-              </button>
-            )}
-            {mode === 'intercity' && useManual && calculated && !shownProblem && (
-              <div className="mt-4 rounded-2xl border border-line p-4 sm:p-5">
-                <ManualKm value={manualKm} onChange={setManualKm} onApply={() => setUseManual(true)} />
-                <button type="button" onClick={() => setUseManual(false)} className="mt-2 min-h-11 text-sm underline">Вернуться к расчёту по маршруту</button>
-              </div>
+              <div className="absolute inset-0">{media}</div>
             )}
           </div>
         </div>
 
-        {/* ---------- фото или карта ---------- */}
-        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          {showMap ? (
-            isDesktop ? (
-              <div className="h-[min(78vh,640px)]">{mapEl}</div>
-            ) : (
-              <div>
-                <button type="button" className="btn-outline w-full" aria-expanded={mapOpen} onClick={() => setMapOpen((v) => !v)}>
-                  {mapOpen ? 'Скрыть карту' : 'Показать маршрут на карте'}
+        {/* форма */}
+        <div className="order-2 mt-7 min-w-0 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-8">
+          <div role="tablist" aria-label="Тип перевозки" className="tabs border-b-0">
+            {(['intercity', 'city'] as const).map((m) => (
+              <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => switchMode(m)} className="tab">
+                {m === 'intercity' ? 'Межгород' : 'По Ростову'}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:gap-3">
+            {mode === 'intercity' ? (
+              <div className={`relative grid rounded-[var(--radius-ctl)] border bg-white transition-colors focus-within:border-ink lg:grid-cols-2 ${shownProblem === MSG_FROM || shownProblem === MSG_TO ? 'border-danger' : 'border-[#cfd2d6]'}`}>
+                <PlaceInput
+                  ref={fromRef}
+                  label="Откуда"
+                  value={from}
+                  onChange={pickFrom}
+                  placeholder="Город или адрес"
+                  invalid={shownProblem === MSG_FROM}
+                  suggestions={FROM_SUGGESTIONS}
+                  suggestionsTitle="Часто забираем отсюда"
+                  className="lg:mr-6"
+                />
+                <PlaceInput
+                  ref={toRef}
+                  label="Куда"
+                  value={to}
+                  onChange={pickTo}
+                  placeholder="Город или адрес"
+                  invalid={shownProblem === MSG_TO}
+                  suggestions={POPULAR_TO}
+                  className="border-t border-line lg:ml-6 lg:border-t-0"
+                />
+                <span aria-hidden className="absolute inset-y-3 left-1/2 hidden w-px bg-line lg:block" />
+                <button
+                  type="button"
+                  onClick={() => { setFrom(to); setTo(from); }}
+                  aria-label="Поменять «Откуда» и «Куда» местами"
+                  className="absolute top-1/2 right-3 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:border-ink md:right-14 lg:right-auto lg:left-1/2 lg:-translate-x-1/2"
+                >
+                  <span className="lg:hidden"><SwapIcon size={18} /></span>
+                  <span className="hidden lg:block"><SwapHIcon size={18} /></span>
                 </button>
-                {mapOpen && <div className="mt-3 h-[360px]">{mapEl}</div>}
               </div>
-            )
-          ) : (
-            <div className="aspect-[16/9] overflow-hidden rounded-[var(--radius-card)] bg-surface lg:aspect-[4/3.4]">{media}</div>
+            ) : (
+              <div className={`rounded-[var(--radius-ctl)] border bg-white transition-colors focus-within:border-ink ${shownProblem === 'Выберите тип транспорта' ? 'border-danger' : 'border-[#cfd2d6]'}`}>
+                <CategoryField ref={catRef} value={categoryId} onChange={(id) => { setCategoryId(id); setProblem(null); }} invalid={shownProblem === 'Выберите тип транспорта'} />
+              </div>
+            )}
+
+            <button id="calc-submit" type="button" onClick={onCalculate} className="btn-primary h-[56px] w-full text-[17px] md:h-auto md:min-h-[66px] md:w-auto md:px-9" disabled={routeLoading}>
+              {routeLoading ? 'Считаем маршрут…' : 'Рассчитать стоимость'}
+            </button>
+          </div>
+
+          {shownProblem && shownProblem !== 'same-settlement' && <p role="alert" className="mt-3 text-[15px] font-medium text-danger">{shownProblem}</p>}
+          {shownProblem === 'same-settlement' && (
+            <p role="alert" className="mt-3 text-[15px]">
+              Обе точки в одном городе — межгородской тариф тут не подходит.{' '}
+              {from?.settlement === 'Ростов-на-Дону' ? (
+                <button type="button" className="link font-semibold" onClick={() => switchMode('city')}>Посчитать по Ростову</button>
+              ) : (
+                <>Цену подскажет диспетчер: <a className="tel link font-semibold" href={SITE.phoneHref}>{SITE.phoneDisplay}</a></>
+              )}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-x-7 gap-y-1 text-[15px]">
+            {mode === 'intercity' && (
+              <button type="button" onClick={startShared} className="link inline-flex min-h-10 items-center text-ink-2">Подобрать попутный эвакуатор</button>
+            )}
+            <Link href="/uslugi/m4-don/" className="link inline-flex min-h-10 items-center text-ink-2">Помощь на трассе М-4</Link>
+          </div>
+        </div>
+
+        {/* результат */}
+        <div ref={resultRef} aria-live="polite" className="order-3 min-w-0 scroll-mt-24 lg:order-none lg:col-span-12 lg:row-start-3">
+          {mode === 'intercity' && calculated && !shownProblem && rs.status === 'error' && !useManual && (
+            <div className="mt-8 border-t border-line pt-6">
+              <p className="t-h3">Маршрут сейчас не строится</p>
+              <p className="mt-2 max-w-[640px] text-ink-2">
+                {rs.reason === 'same' ? 'Точки слишком близко друг к другу.' : 'Сервис маршрутов не ответил.'} Если знаете расстояние, посчитаем по нему — или позвоните диспетчеру.
+              </p>
+              <ManualKm value={manualKm} onChange={setManualKm} onApply={() => setUseManual(true)} />
+            </div>
+          )}
+
+          {quote && (
+            <div className="fade-in mt-8 grid gap-8 border-t border-line pt-7 lg:grid-cols-12 lg:gap-10">
+              <div className="lg:col-span-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                  <p className="text-[15px] text-muted">
+                    {mode === 'intercity' ? (
+                      <>
+                        <T>{from?.label ?? ''}</T> — <T>{to?.label ?? ''}</T>
+                        {quote.distanceKm ? <span className="nw">, {formatKm(quote.distanceKm)}</span> : null}
+                        {route && !useManual ? <span className="nw">, ≈ {formatDuration(route.durationMin)}</span> : null}
+                      </>
+                    ) : (
+                      findCategory(categoryId)?.label
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => (mode === 'intercity' ? toRef.current?.focus() : catRef.current?.focus())}
+                    className="link min-h-10 text-[15px]"
+                  >
+                    {mode === 'intercity' ? 'Изменить маршрут' : 'Изменить тип'}
+                  </button>
+                </div>
+                <p className="t-num mt-2 text-[44px] leading-none font-semibold tracking-[-0.03em] lg:text-[56px]">
+                  {quote.total === null ? 'Договорная' : <>от&nbsp;{formatRub(quote.total)}</>}
+                </p>
+                {useManual && <p className="mt-2 text-[15px] text-muted">Посчитано по расстоянию, которое вы указали.</p>}
+                {quote.total !== null && (
+                  <dl className="rule mt-6 border-y border-line text-[15px] lg:text-[16px]">
+                    {quote.lines.map((l) => (
+                      <div key={l.label} className="flex items-baseline justify-between gap-6 py-3">
+                        <dt className="text-ink-2">{l.label}</dt>
+                        <dd className="t-num shrink-0 font-medium whitespace-nowrap">{l.from ? 'от ' : ''}{formatRub(l.amount)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {quote.total === null && <p className="mt-3 text-ink-2">Для этой техники цену по городу называет диспетчер — она зависит от массы и габаритов.</p>}
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  {sharedFirst ? (
+                    <>
+                      <button type="button" className="btn-primary" onClick={() => openOrder({ service: 'shared', calc: snapshotFor() })}>Подобрать попутный рейс</button>
+                      <button type="button" className="btn-outline" onClick={() => openOrder({ service: 'individual', calc: snapshotFor() })}>Заказать сразу</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn-primary" onClick={() => openOrder({ service: 'individual', calc: snapshotFor() })}>Оформить заказ</button>
+                      {mode === 'intercity' && (
+                        <button type="button" className="btn-outline" onClick={() => openOrder({ service: 'shared', calc: snapshotFor() })}>Попутный эвакуатор</button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <ExtrasPanel extras={extras} setExtras={setExtras} />
+                <ul className="mt-5 space-y-2 text-[14px] leading-relaxed text-muted">
+                  {mode === 'intercity' && cityOnly && !useManual && <li>Расстояние посчитано от центра до центра города. С точными адресами километраж уточнится.</li>}
+                  {mode === 'intercity' && <li>Технику тяжелее 5 т считаем так же — платформу диспетчер подберёт по массе и габаритам.</li>}
+                  <li>Окончательную цену диспетчер подтвердит до выезда.</li>
+                </ul>
+                {outside && (
+                  <p className="mt-4 border-l-2 border-accent pl-4 text-[15px]">
+                    Обе точки за пределами Ростовской области. Мы работаем из Ростова — такую перевозку уточните у диспетчера:{' '}
+                    <a href={SITE.phoneHref} className="tel link font-semibold">{SITE.phoneDisplay}</a>
+                  </p>
+                )}
+                {mode === 'intercity' && !useManual && (
+                  <button type="button" onClick={() => setUseManual(true)} className="link mt-4 min-h-10 text-[14px] text-muted">
+                    Посчитать по своему расстоянию
+                  </button>
+                )}
+                {mode === 'intercity' && useManual && (
+                  <div className="mt-4">
+                    <ManualKm value={manualKm} onChange={setManualKm} onApply={() => setUseManual(true)} />
+                    <button type="button" onClick={() => setUseManual(false)} className="link mt-2 min-h-10 text-[14px]">Вернуться к расчёту по маршруту</button>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -434,11 +431,15 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
   }
 }
 
+function formatKm(km: number) {
+  return `${new Intl.NumberFormat('ru-RU').format(Math.round(km)).replace(/\s/g, ' ')} км`;
+}
+
 function ManualKm({ value, onChange, onApply }: { value: string; onChange: (v: string) => void; onApply: () => void }) {
   const n = Number(value);
   return (
-    <div className="mt-3 flex flex-wrap items-end gap-3">
-      <label className="min-w-[140px] flex-1">
+    <div className="mt-4 flex flex-wrap items-end gap-3">
+      <label className="w-[200px]">
         <span className="field-label">Расстояние в одну сторону, км</span>
         <input className="input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, '').replace(',', '.'))} />
       </label>
@@ -448,65 +449,55 @@ function ManualKm({ value, onChange, onApply }: { value: string; onChange: (v: s
   );
 }
 
-function Extras({ extras, setExtras }: { extras: Extras; setExtras: (e: Extras) => void }) {
+function ExtrasPanel({ extras, setExtras }: { extras: Extras; setExtras: (e: Extras) => void }) {
   const count = (extras.complexLoading ? 1 : 0) + (extras.blockedWheels ? 1 : 0) + (extras.transshipment ? 1 : 0) + extras.flags.length;
   return (
-    <details className="group mt-4 rounded-xl border border-line" open={count > 0}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-[15px] font-medium">
-        <span>Доплаты и особенности{count ? ` · ${count}` : ''}</span>
-        <svg className="transition-transform group-open:rotate-180" width="18" height="18" viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>
+    <details className="group border-y border-line" open={count > 0}>
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+        <span>Доплаты и особенности{count ? <span className="ml-2 font-normal text-muted">выбрано: {count}</span> : null}</span>
+        <ChevronDown className="shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="divided border-t border-line px-4 text-[15px]">
-        <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2">
+      <div className="rule border-t border-line text-[15px]">
+        <label className="flex min-h-13 cursor-pointer items-center justify-between gap-4 py-3">
           <span className="flex items-center gap-3">
-            <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={extras.complexLoading} onChange={(e) => setExtras({ ...extras, complexLoading: e.target.checked })} />
-            {SURCHARGES.complexLoading.label}
+            <input type="checkbox" className="size-5 shrink-0 accent-[#191a1c]" checked={extras.complexLoading} onChange={(e) => setExtras({ ...extras, complexLoading: e.target.checked })} />
+            Сложная погрузка: гараж, кювет
           </span>
-          <span className="shrink-0 text-muted">от {formatRub(SURCHARGES.complexLoading.amount)}</span>
+          <span className="t-num shrink-0 whitespace-nowrap text-muted">от {formatRub(SURCHARGES.complexLoading.amount)}</span>
         </label>
-        <div className="flex min-h-12 items-center justify-between gap-3 py-2">
-          <span id="wheels-l">Заблокированные колёса <span className="text-muted">· {formatRub(SURCHARGES.blockedWheel.amount)} за каждое</span></span>
-          <div className="flex shrink-0 items-center" role="group" aria-labelledby="wheels-l">
-            <button type="button" className="btn size-11 rounded-full border border-line px-0" aria-label="Меньше" disabled={!extras.blockedWheels} onClick={() => setExtras({ ...extras, blockedWheels: extras.blockedWheels - 1 })}>−</button>
-            <output className="w-8 text-center font-semibold" aria-live="polite">{extras.blockedWheels}</output>
-            <button type="button" className="btn size-11 rounded-full border border-line px-0" aria-label="Больше" disabled={extras.blockedWheels >= MAX_BLOCKED_WHEELS} onClick={() => setExtras({ ...extras, blockedWheels: extras.blockedWheels + 1 })}>+</button>
+        <div className="flex items-center justify-between gap-4 py-2">
+          <span id="wheels-l">Заблокированные колёса <span className="nw text-muted">· {formatRub(SURCHARGES.blockedWheel.amount)} за каждое</span></span>
+          <div className="flex shrink-0 items-center rounded-[var(--radius-ctl)] border border-line" role="group" aria-labelledby="wheels-l">
+            <button type="button" className="flex size-11 items-center justify-center text-lg disabled:opacity-35" aria-label="Меньше" disabled={!extras.blockedWheels} onClick={() => setExtras({ ...extras, blockedWheels: extras.blockedWheels - 1 })}>−</button>
+            <output className="t-num w-7 text-center font-semibold" aria-live="polite">{extras.blockedWheels}</output>
+            <button type="button" className="flex size-11 items-center justify-center text-lg disabled:opacity-35" aria-label="Больше" disabled={extras.blockedWheels >= MAX_BLOCKED_WHEELS} onClick={() => setExtras({ ...extras, blockedWheels: extras.blockedWheels + 1 })}>+</button>
           </div>
         </div>
-        <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2">
+        <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
           <span className="flex items-center gap-3">
-            <input type="checkbox" className="size-5 shrink-0 accent-ink" checked={extras.transshipment} onChange={(e) => setExtras({ ...extras, transshipment: e.target.checked })} />
-            <span>{SURCHARGES.transshipment.label} <span className="text-muted">— только по запросу</span></span>
+            <input type="checkbox" className="size-5 shrink-0 accent-[#191a1c]" checked={extras.transshipment} onChange={(e) => setExtras({ ...extras, transshipment: e.target.checked })} />
+            <span>Перегрузка на автовоз, фуру или пьедестал</span>
           </span>
-          <span className="shrink-0 text-muted">от {formatRub(SURCHARGES.transshipment.amount)}</span>
+          <span className="t-num shrink-0 whitespace-nowrap text-muted">от {formatRub(SURCHARGES.transshipment.amount)}</span>
         </label>
-        <div className="py-3">
-          <p className="mb-2 text-muted">Передадим диспетчеру, без наценки в расчёте:</p>
+        <div className="py-4">
+          <p className="mb-3 text-muted">Отметьте, если есть — цена не меняется, но водитель будет готов:</p>
           <div className="flex flex-wrap gap-2">
             {INFO_FLAGS.map((f) => {
               const on = extras.flags.includes(f.id);
               return (
-                <button key={f.id} type="button" className="chip" aria-pressed={on} onClick={() => setExtras({ ...extras, flags: on ? extras.flags.filter((x) => x !== f.id) : [...extras.flags, f.id] })}>
+                <button key={f.id} type="button" className="opt" aria-pressed={on} onClick={() => setExtras({ ...extras, flags: on ? extras.flags.filter((x) => x !== f.id) : [...extras.flags, f.id] })}>
                   {f.label}
                 </button>
               );
             })}
           </div>
         </div>
-        <p className="py-3 text-sm text-muted">
-          Не входят в расчёт: простой — {formatRub(CONDITIONS.idlePerHour)}/час, ложный вызов — {CONDITIONS.falseCallShare * 100}% стоимости заказа.
+        <p className="py-3 text-[14px] text-muted">
+          Отдельно оплачиваются простой — <span className="nw">{formatRub(CONDITIONS.idlePerHour)} в час</span> и ложный вызов — {CONDITIONS.falseCallShare * 100}% стоимости.
         </p>
       </div>
     </details>
   );
 }
 
-function PhoneIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="text-accent-hover">
-      <path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
-    </svg>
-  );
-}
-
-export { PhoneIcon };
-export const PRICE_LINE = `${INTERCITY.perKm} ₽/км в одну сторону + погрузка от ${formatRub(INTERCITY.loading)}`;

@@ -32,6 +32,9 @@ interface Ctx {
   setSnapshot: (s: CalcSnapshot | null) => void;
   openOrder: (r: OrderRequest) => void;
   orderOpen: boolean;
+  /** Пользователь начал с «Подобрать рейс» до расчёта: после расчёта предлагаем попутку первой. */
+  wantShared: boolean;
+  setWantShared: (v: boolean) => void;
 }
 
 const OrderContext = createContext<Ctx | null>(null);
@@ -45,8 +48,12 @@ export function useOrder() {
 export default function OrderProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [request, setRequest] = useState<OrderRequest | null>(null);
+  const [wantShared, setWantShared] = useState(false);
   const openOrder = useCallback((r: OrderRequest) => setRequest(r), []);
-  const value = useMemo(() => ({ snapshot, setSnapshot, openOrder, orderOpen: !!request }), [snapshot, openOrder, request]);
+  const value = useMemo(
+    () => ({ snapshot, setSnapshot, openOrder, orderOpen: !!request, wantShared, setWantShared }),
+    [snapshot, openOrder, request, wantShared],
+  );
   return (
     <OrderContext.Provider value={value}>
       {children}

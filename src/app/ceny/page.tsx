@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
-import { CallStrip, Section, TariffsBlock } from '@/components/sections';
+import { CallStrip, TariffsBlock } from '@/components/sections';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
@@ -15,11 +15,11 @@ export default function Page() {
       <PageHeader
         crumbs={[{ href: '/ceny/', label: 'Цены' }]}
         title="Цены"
-        intro={<>Все цены — «от». Итоговую стоимость диспетчер подтверждает до выезда. Посчитать маршрут можно в <Link href="/#calc" className="font-semibold text-ink underline">калькуляторе</Link>.</>}
+        intro={<>Все цены — «от». Окончательную стоимость диспетчер подтверждает до выезда. Маршрут можно посчитать в <Link href="/#calc" className="link text-ink">калькуляторе</Link>.</>}
       />
-      <Section title="Тарифы и доплаты">
+      <div className="wrap pb-16 md:pb-24">
         <TariffsBlock full />
-      </Section>
+      </div>
       <CallStrip />
     </>
   );

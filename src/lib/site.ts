@@ -5,7 +5,7 @@ export const SITE = {
   phoneDisplay: '+7 (989) 512-86-31',
   phoneHref: 'tel:+79895128631',
   address: 'Ростов-на-Дону, ул. Максима Горького, 54/104',
-  hours: 'Круглосуточно, 24/7',
+  hours: 'Круглосуточно',
   payment: ['наличными', 'картой', 'безналичным расчётом'],
   // Публичный адрес сайта. Для canonical и sitemap.
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://xn----7sbagd9b3abarbnhgg0n.xn--p1ai').replace(/\/$/, ''),
@@ -27,7 +27,7 @@ export const OPERATOR = {
 
 export const NAV = [
   { href: '/uslugi/mezhgorod/', label: 'Межгород' },
-  { href: '/rayony/', label: 'Ростов и область' },
+  { href: '/rayony/', label: 'По Ростову' },
   { href: '/uslugi/m4-don/', label: 'М-4 Дон' },
   { href: '/ceny/', label: 'Цены' },
   { href: '/kontakty/', label: 'Контакты' },

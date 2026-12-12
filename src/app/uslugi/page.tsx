@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import { CallStrip } from '@/components/sections';
+import { ArrowRight } from '@/components/icons';
 import { pageMeta } from '@/lib/seo';
 import { formatRub, INTERCITY } from '@/lib/pricing';
 
@@ -11,24 +12,25 @@ export const metadata = pageMeta({
 });
 
 const SERVICES = [
-  { href: '/uslugi/mezhgorod/', title: 'Межгород', text: `Из Ростова и области в другие города и обратно. ${INTERCITY.perKm} ₽/км в одну сторону + погрузка от ${formatRub(INTERCITY.loading)}.` },
-  { href: '/uslugi/poputnaya-perevozka/', title: 'Попутная перевозка', text: 'При гибких датах подберём эвакуатор, который уже едет в вашу сторону. Цена индивидуальна.' },
-  { href: '/rayony/', title: 'По Ростову и области', text: 'В сервис, на шиномонтаж, стоянку или по адресу. Цена по типу транспорта — от 1 790 ₽.' },
-  { href: '/uslugi/m4-don/', title: 'Помощь на М-4 «Дон»', text: 'Звонок в одно нажатие, передача километра, направления, ориентира или координат.' },
-  { href: '/ceny/', title: 'Спецтехника и грузовики', text: 'Погрузчики, мини-экскаваторы, тракторы, грузовики, бытовки, эвакуатор-манипулятор.' },
+  { href: '/uslugi/mezhgorod/', title: 'Межгород', text: `Из Ростова и области в другие города и обратно. ${INTERCITY.perKm}\u00a0₽/км в одну сторону, погрузка от ${formatRub(INTERCITY.loading)}.` },
+  { href: '/uslugi/poputnaya-perevozka/', title: 'Попутная перевозка', text: 'Если дата не принципиальна, подберём эвакуатор, который уже едет в вашу сторону.' },
+  { href: '/rayony/', title: 'По Ростову', text: 'В сервис, на стоянку или по вашему адресу. От 1\u00a0790\u00a0₽.' },
+  { href: '/uslugi/m4-don/', title: 'Помощь на М-4 «Дон»', text: 'Отправьте километр трассы или геопозицию — диспетчер перезвонит.' },
+  { href: '/ceny/', title: 'Спецтехника и грузовики', text: 'Погрузчики, мини-экскаваторы, тракторы, грузовики, бытовки, манипулятор.' },
 ];
 
 export default function Page() {
   return (
     <>
-      <PageHeader crumbs={[{ href: '/uslugi/', label: 'Услуги' }]} title="Услуги эвакуатора" intro="Главное направление — перевозка из Ростова-на-Дону и Ростовской области в другие города и обратно." />
-      <div className="wrap">
-        <ul className="divided border-y border-line">
+      <PageHeader crumbs={[{ href: '/uslugi/', label: 'Услуги' }]} title="Услуги эвакуатора" intro="Перевозим из Ростова и области в другие города и обратно, работаем по городу и на трассе М-4." />
+      <div className="wrap pb-16">
+        <ul className="rule border-y border-line">
           {SERVICES.map((s) => (
             <li key={s.href}>
-              <Link href={s.href} className="group flex flex-col gap-1 py-5 sm:flex-row sm:items-baseline sm:gap-8">
-                <span className="text-xl font-bold group-hover:text-accent-hover sm:w-72 sm:shrink-0">{s.title}</span>
+              <Link href={s.href} className="group grid gap-1 py-6 md:grid-cols-[320px_minmax(0,1fr)_24px] md:items-baseline md:gap-8">
+                <span className="text-[22px] font-semibold tracking-[-0.01em]">{s.title}</span>
                 <span className="text-ink-2">{s.text}</span>
+                <ArrowRight className="hidden text-muted transition-transform group-hover:translate-x-1 group-hover:text-ink md:block" />
               </Link>
             </li>
           ))}

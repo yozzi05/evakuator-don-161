@@ -41,12 +41,14 @@ export default function RouteMap({ geometry, from, to, className }: Props) {
         }
         const layer = layerRef.current!;
         layer.clearLayers();
-        const line = L.polyline(geometry, { color: '#ff641e', weight: 5, opacity: 0.95 });
+        const casing = L.polyline(geometry, { color: '#191a1c', weight: 8, opacity: 0.9 });
+        const line = L.polyline(geometry, { color: '#ffda00', weight: 4, opacity: 1 });
         const dot = (p: { lat: number; lon: number; label: string }, fill: string) =>
-          L.circleMarker([p.lat, p.lon], { radius: 8, color: '#1d2126', weight: 3, fillColor: fill, fillOpacity: 1 }).bindTooltip(p.label);
+          L.circleMarker([p.lat, p.lon], { radius: 8, color: '#191a1c', weight: 3, fillColor: fill, fillOpacity: 1 }).bindTooltip(p.label);
+        casing.addTo(layer);
         line.addTo(layer);
         dot(from, '#ffffff').addTo(layer);
-        dot(to, '#ff641e').addTo(layer);
+        dot(to, '#ffda00').addTo(layer);
         mapRef.current!.fitBounds(line.getBounds(), { padding: [28, 28] });
         setTimeout(() => mapRef.current?.invalidateSize(), 50);
       } catch {
@@ -62,10 +64,10 @@ export default function RouteMap({ geometry, from, to, className }: Props) {
 
   if (failed) {
     return (
-      <div className={`flex items-center justify-center rounded-[var(--radius-card)] bg-surface p-6 text-center text-muted ${className ?? ''}`}>
+      <div className={`flex items-center justify-center rounded-[var(--radius-photo)] bg-surface p-6 text-center text-muted ${className ?? ''}`}>
         Карта сейчас недоступна. Расстояние и стоимость рассчитаны по дорожному маршруту.
       </div>
     );
   }
-  return <div ref={el} role="region" aria-label={`Карта маршрута ${from.label} — ${to.label}`} className={`overflow-hidden rounded-[var(--radius-card)] ${className ?? ''}`} />;
+  return <div ref={el} role="region" aria-label={`Карта маршрута ${from.label} — ${to.label}`} className={`overflow-hidden rounded-[var(--radius-photo)] ${className ?? ''}`} />;
 }

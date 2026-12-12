@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { M4_DIRECTIONS } from '@/lib/lead-schema';
 import { SITE } from '@/lib/site';
 import { useOrder } from './order/OrderProvider';
+import { LocateIcon, PhoneIcon } from './icons';
 
 type Geo = { status: 'idle' } | { status: 'asking' } | { status: 'ok'; lat: number; lon: number; accuracy: number } | { status: 'denied' | 'error' | 'unsupported' };
 
@@ -38,35 +39,23 @@ export default function M4Help() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-      <div className="rounded-2xl bg-ink p-5 text-white sm:p-6">
-        <p className="text-lg font-semibold text-white">Быстрее всего — позвонить</p>
-        <p className="mt-1 text-white/80">Диспетчер на связи круглосуточно. Форма не обязательна.</p>
-        <a href={SITE.phoneHref} className="btn-primary mt-4 w-full text-lg">Позвонить {SITE.phoneDisplay}</a>
-        <ul className="mt-5 space-y-2 text-[15px] text-white/80">
-          <li>Включите аварийку и выставьте знак аварийной остановки.</li>
-          <li>Отойдите за ограждение, если это безопасно.</li>
-          <li>Посмотрите номер ближайшего километрового столба.</li>
-        </ul>
-      </div>
-
-      <div className="rounded-2xl border border-line p-5 sm:p-6">
-        <p className="text-lg font-semibold">Или отправьте место поломки</p>
-        <p className="mt-1 text-[15px] text-ink-2">Адрес назначения можно не указывать — обсудим по телефону.</p>
-
-        <div className="mt-4">
-          <button type="button" onClick={locate} className="btn-outline w-full" disabled={geo.status === 'asking'}>
-            {geo.status === 'asking' ? 'Определяем…' : geo.status === 'ok' ? 'Обновить координаты' : 'Определить моё местоположение'}
+    <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
+      <div className="lg:col-span-7">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button type="button" onClick={locate} className="btn-primary" disabled={geo.status === 'asking'}>
+            <LocateIcon />
+            {geo.status === 'asking' ? 'Определяем…' : geo.status === 'ok' ? 'Обновить геопозицию' : 'Определить геопозицию'}
           </button>
-          <p className="mt-2 text-sm text-muted" aria-live="polite">
-            {geo.status === 'ok' && <>Координаты: {geo.lat.toFixed(5)}, {geo.lon.toFixed(5)} (точность ±{Math.round(geo.accuracy)} м). Передадим их диспетчеру вместе с заявкой.</>}
-            {geo.status === 'denied' && 'Доступ к геолокации запрещён. Укажите километр и ориентир вручную.'}
-            {(geo.status === 'error' || geo.status === 'unsupported') && 'Не удалось определить место. Укажите километр и ориентир вручную.'}
-            {geo.status === 'idle' && 'Координаты запрашиваются только после нажатия и передаются с вашего согласия.'}
-          </p>
+          <a href={SITE.phoneHref} className="link inline-flex min-h-11 items-center gap-2 font-medium"><PhoneIcon size={18} /> Позвонить</a>
         </div>
+        <p className="t-small mt-3" aria-live="polite">
+          {geo.status === 'ok' && <>Координаты {geo.lat.toFixed(5)}, {geo.lon.toFixed(5)}, точность ±{Math.round(geo.accuracy)}&nbsp;м — передадим диспетчеру.</>}
+          {geo.status === 'denied' && 'Доступ к геопозиции закрыт. Укажите километр и ориентир.'}
+          {(geo.status === 'error' || geo.status === 'unsupported') && 'Не получилось определить место. Укажите километр и ориентир.'}
+          {geo.status === 'idle' && 'Координаты запрашиваем только по нажатию.'}
+        </p>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-[140px_1fr]">
+        <div className="mt-8 grid gap-4 sm:grid-cols-[150px_minmax(0,1fr)]">
           <label>
             <span className="field-label">Километр</span>
             <input className="input" inputMode="numeric" placeholder="1052" value={km} onChange={(e) => setKm(e.target.value.replace(/[^\d+.,]/g, ''))} />
@@ -77,18 +66,27 @@ export default function M4Help() {
           </label>
         </div>
 
-        <fieldset className="mt-4">
+        <fieldset className="mt-5">
           <legend className="field-label">Направление движения</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Направление движения">
             {M4_DIRECTIONS.map((d) => (
-              <button key={d.id} type="button" role="radio" aria-checked={direction === d.id} className="chip" onClick={() => setDirection(d.id)}>{d.label}</button>
+              <button key={d.id} type="button" role="radio" aria-checked={direction === d.id} className="opt" onClick={() => setDirection(d.id)}>{d.label}</button>
             ))}
           </div>
         </fieldset>
 
         {err && <p role="alert" className="mt-3 text-[15px] font-medium text-danger">{err}</p>}
-        <button type="button" onClick={send} className="btn-primary mt-5 w-full">Отправить место диспетчеру</button>
+        <button type="button" onClick={send} className="btn-dark mt-6">Отправить место диспетчеру</button>
       </div>
+
+      <aside className="border-t border-line pt-8 lg:col-span-4 lg:col-start-9 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+        <p className="text-[18px] font-semibold">Пока ждёте</p>
+        <ul className="rule mt-3 border-y border-line text-[15px] text-ink-2">
+          <li className="py-3">Включите аварийку и выставьте знак.</li>
+          <li className="py-3">Отойдите за ограждение, если это безопасно.</li>
+          <li className="py-3">Найдите номер ближайшего километрового столба.</li>
+        </ul>
+      </aside>
     </div>
   );
 }
