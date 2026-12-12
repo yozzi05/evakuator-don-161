@@ -1,0 +1,56 @@
+'use client';
+
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import type { GeoPoint } from '@/lib/geo';
+import type { Extras, Quote } from '@/lib/pricing';
+import OrderDialog from './OrderDialog';
+
+export interface CalcSnapshot {
+  mode: 'intercity' | 'city';
+  from: GeoPoint | null;
+  to: GeoPoint | null;
+  distanceKm?: number;
+  distanceSource?: 'route' | 'manual';
+  categoryId?: string;
+  extras: Extras;
+  quote: Quote;
+}
+
+export interface M4Snapshot {
+  km: string;
+  direction: string;
+  landmark: string;
+  coords?: { lat: number; lon: number; accuracy?: number };
+}
+
+export type OrderRequest =
+  | { service: 'individual' | 'shared'; calc: CalcSnapshot }
+  | { service: 'help'; m4: M4Snapshot };
+
+interface Ctx {
+  snapshot: CalcSnapshot | null;
+  setSnapshot: (s: CalcSnapshot | null) => void;
+  openOrder: (r: OrderRequest) => void;
+  orderOpen: boolean;
+}
+
+const OrderContext = createContext<Ctx | null>(null);
+
+export function useOrder() {
+  const ctx = useContext(OrderContext);
+  if (!ctx) throw new Error('useOrder outside OrderProvider');
+  return ctx;
+}
+
+export default function OrderProvider({ children }: { children: ReactNode }) {
+  const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
+  const [request, setRequest] = useState<OrderRequest | null>(null);
+  const openOrder = useCallback((r: OrderRequest) => setRequest(r), []);
+  const value = useMemo(() => ({ snapshot, setSnapshot, openOrder, orderOpen: !!request }), [snapshot, openOrder, request]);
+  return (
+    <OrderContext.Provider value={value}>
+      {children}
+      {request && <OrderDialog request={request} onClose={() => setRequest(null)} />}
+    </OrderContext.Provider>
+  );
+}

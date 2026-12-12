@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Эвакуатор-Дон-161 — сайт
 
-## Getting Started
+Next.js 16 (App Router, TypeScript, Tailwind v4). Главный сценарий — калькулятор межгорода:
+**60 ₽/км в одну сторону + погрузка от 1 490 ₽**, одинаково для всех категорий; доплаты отдельно.
+Тарифы по Ростову не суммируются с межгородом.
 
-First, run the development server:
+## Запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd web
+npm install
+cp .env.example .env.local   # заполнить при необходимости
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Проверки:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run typecheck
+npm run lint
+npm test          # vitest: расчёт цен и серверная обработка заявки
+npm run build && npm start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Контрольные расчёты (покрыты тестами `src/lib/pricing.test.ts`):
+1 км = 1 550 ₽ · 100 км = 7 490 ₽ · 500 км = 31 490 ₽ (мото и фура одинаково) ·
+500 км + 2 заблокированных колеса = 31 990 ₽ · внедорожник по Ростову + 4 колеса = 3 190 ₽.
 
-## Learn More
+## Структура
 
-To learn more about Next.js, take a look at the following resources:
+| Где | Что |
+|---|---|
+| `src/lib/pricing.ts` | Вся логика цен (межгород, город, доплаты). Менять тарифы — только здесь. |
+| `src/lib/site.ts` | Телефон, адрес, меню, реквизиты оператора из env. |
+| `src/lib/directions.ts` | Страницы направлений `/napravleniya/*`. |
+| `src/components/calc/` | Калькулятор, поиск адреса, карта маршрута. |
+| `src/components/order/` | Форма заявки (обычная, попутная, помощь на М-4). |
+| `src/app/api/` | `geocode`, `route` — прокси к OSM; `lead` — приём заявок. |
+| `src/lib/redirects.ts` | 301-редиректы со старых URL. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Интеграции
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Интеграция | Назначение | Настройка |
+|---|---|---|
+| OSM Nominatim | Поиск адресов и городов | `GEOCODER_URL`, `GEO_USER_AGENT` |
+| OSRM | Расстояние по дорогам | `ROUTER_URL` |
+| Тайлы OSM + Leaflet | Карта маршрута | `NEXT_PUBLIC_TILE_URL`, `NEXT_PUBLIC_TILE_ATTRIBUTION` |
+| Telegram Bot API | Доставка заявок диспетчеру (текст + до 3 фото) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
 
-## Deploy on Vercel
+Если маршрутизатор недоступен, калькулятор предлагает ввести расстояние вручную и позвонить;
+если не грузятся тайлы — показывается текстовый маршрут без карты.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Сервер пересчитывает цену и расстояние заново (допуск 3 %), проверяет фото по сигнатуре,
+отсекает дубли (10 мин) и частые запросы (6 за 10 мин с IP), есть honeypot-поле.
+Пока Telegram не настроен, `/api/lead` отвечает «демо-режим» — заявка не уходит, клиенту
+предлагается позвонить, введённые данные сохраняются в браузере.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Перед публикацией (не сделано)
+
+1. **Реквизиты оператора ПДн** — ФИО/наименование, ИНН, ОГРН, e-mail в `OPERATOR_*`.
+   На старом сайте реквизитов не найдено; без них в документах показывается предупреждение.
+2. **Юридическая проверка** политики, согласия и cookie. Текст согласия взят из подвала
+   старого сайта (страница согласия не открылась), документы адаптированы под новый стек.
+3. **Telegram**: создать бота, получить chat id, отправить одну проверочную заявку *самому себе*
+   (не владельцу без его ведома).
+4. **Геосервисы**: публичные Nominatim/OSRM/тайлы OSM не предназначены для коммерческой нагрузки —
+   подключить свой инстанс или коммерческого провайдера, указать контакт в `GEO_USER_AGENT`.
+5. **Домен и HTTPS**, `NEXT_PUBLIC_SITE_URL`; проверить 301 со старых адресов.
+6. **Аналитика**: на старом сайте была Яндекс.Метрика — при возврате добавить счётчик
+   и обновить правила cookie (сейчас аналитики нет).
+7. **Индексация**: только после пунктов выше — `SITE_INDEXABLE=true`
+   (снимает `noindex`, включает sitemap и robots).
+8. Проверка на реальных телефонах (iOS Safari, Android Chrome): звонок, геолокация, клавиатура.
