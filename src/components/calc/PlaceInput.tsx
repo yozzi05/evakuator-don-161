@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/api-client';
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { GeoPoint } from '@/lib/geo';
 
@@ -18,7 +19,7 @@ interface Props {
 }
 
 async function search(q: string, signal?: AbortSignal): Promise<GeoPoint[]> {
-  const res = await fetch(`/api/geocode/?q=${encodeURIComponent(q)}`, { signal });
+  const res = await apiFetch(`/api/geocode/?q=${encodeURIComponent(q)}`, { signal });
   if (!res.ok) throw new Error('geocode');
   return ((await res.json()) as { results: GeoPoint[] }).results;
 }

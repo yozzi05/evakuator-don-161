@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/api-client';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -126,7 +127,7 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
     if (mode !== 'intercity' || !calculated || useManual || pointsProblem(from, to) || !from || !to) return;
     const key = pairKey(from, to);
     let stale = false; // защита от устаревших ответов при быстрой смене точек
-    fetch(`/api/route/?from=${from.lat},${from.lon}&to=${to.lat},${to.lon}`)
+    apiFetch(`/api/route/?from=${from.lat},${from.lon}&to=${to.lat},${to.lon}`)
       .then(async (res) => {
         const data = await res.json();
         if (stale) return;

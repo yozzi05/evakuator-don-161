@@ -1,7 +1,12 @@
 import type { NextConfig } from 'next';
 import { LEGACY_REDIRECTS } from './src/lib/redirects';
 
-const nextConfig: NextConfig = {
+// Статическая сборка для GitHub Pages: STATIC_EXPORT=true, NEXT_PUBLIC_BASE_PATH=/<репозиторий>.
+// Без сервера: нет API-маршрутов, редиректов и заголовков, изображения не оптимизируются на лету.
+const STATIC_EXPORT = process.env.STATIC_EXPORT === 'true';
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
+const serverConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   trailingSlash: true,
@@ -30,4 +35,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const staticConfig: NextConfig = {
+  output: 'export',
+  basePath: BASE_PATH || undefined,
+  trailingSlash: true,
+  poweredByHeader: false,
+  images: { unoptimized: true },
+  turbopack: serverConfig.turbopack,
+};
+
+export default STATIC_EXPORT ? staticConfig : serverConfig;

@@ -1,5 +1,6 @@
 'use client';
 
+import { apiFetch } from '@/lib/api-client';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CONDITIONS, M4_DIRECTIONS, PHOTO_LIMITS, WAIT_OPTIONS, type LeadInput } from '@/lib/lead-schema';
@@ -187,7 +188,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
     setSending(true);
     setResult(null);
     try {
-      const res = await fetch('/api/lead/', { method: 'POST', body: fd });
+      const res = await apiFetch('/api/lead/', { method: 'POST', body: fd });
       const data = (await res.json().catch(() => ({}))) as { status?: string; message?: string; field?: string };
       if (data.status === 'accepted' || data.status === 'duplicate') {
         localStorage.removeItem(DRAFT_KEY);
