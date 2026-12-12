@@ -113,6 +113,9 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
   // проблема с точками вычисляется из текущего ввода
   const pointsIssue = mode === 'intercity' && calculated ? pointsProblem(from, to) : null;
   const shownProblem = pointsIssue ?? problem;
+  // выбор точки снимает старое сообщение «укажите, откуда/куда»
+  const pickFrom = (p: GeoPoint | null) => { setFrom(p); setProblem(null); };
+  const pickTo = (p: GeoPoint | null) => { setTo(p); setProblem(null); };
   const currentKey = pairKey(from, to);
   // ответ маршрута учитывается, только если он относится к текущим точкам
   const rs: RouteState = useMemo(
@@ -238,8 +241,8 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
               <div className="mt-4">
                 <div className="flex items-center gap-2">
                   <div className="grid min-w-0 flex-1 gap-3">
-                    <PlaceInput ref={fromRef} label="Откуда" value={from} onChange={setFrom} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, откуда забрать машину'} />
-                    <PlaceInput ref={toRef} label="Куда" value={to} onChange={setTo} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, куда доставить машину'} />
+                    <PlaceInput ref={fromRef} label="Откуда" value={from} onChange={pickFrom} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, откуда забрать машину'} />
+                    <PlaceInput ref={toRef} label="Куда" value={to} onChange={pickTo} placeholder="Город или адрес" invalid={shownProblem === 'Укажите, куда доставить машину'} />
                   </div>
                   <button
                     type="button"
@@ -253,13 +256,13 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
                 <div className="mt-3 space-y-2">
                   <div className="chip-row" role="group" aria-label="Быстрый выбор: рядом с Ростовом">
                     {QUICK_NEAR.map((p) => (
-                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => setTo(p)}>{p.label}</button>
+                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => pickTo(p)}>{p.label}</button>
                     ))}
                   </div>
                   <div className="chip-row items-center" role="group" aria-label="Примеры дальних направлений">
                     <span className="shrink-0 text-sm text-muted">Дальние, например:</span>
                     {QUICK_FAR.map((p) => (
-                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => setTo(p)}>{p.label}</button>
+                      <button key={p.id} type="button" className="chip" aria-pressed={to?.id === p.id} onClick={() => pickTo(p)}>{p.label}</button>
                     ))}
                   </div>
                 </div>
