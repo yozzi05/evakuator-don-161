@@ -10,10 +10,10 @@ export default function HeroHeading({ title, subtitle, tariff = 'intercity', ext
   return (
     <div>
       <h1 className="t-h1 max-w-[13em]"><T>{title}</T></h1>
-      {subtitle && <p className="t-lead mt-4 max-w-[34em] lg:mt-5"><T>{subtitle}</T></p>}
+      {subtitle && <p className="t-lead mt-3 max-w-[34em] sm:mt-4 lg:mt-5"><T>{subtitle}</T></p>}
       {tariff && (
-        <div className="mt-6 flex items-center gap-4 lg:mt-8 lg:gap-5">
-          <p className="t-num shrink-0 text-[34px] leading-none font-semibold tracking-[-0.03em] lg:text-[46px]">
+        <div className="mt-5 flex items-center gap-4 sm:mt-6 lg:mt-8 lg:gap-5">
+          <p className="t-num shrink-0 text-[30px] leading-none sm:text-[34px] font-semibold tracking-[-0.03em] lg:text-[46px]">
             {tariff === 'intercity' ? <span className="nw">{INTERCITY.perKm}&nbsp;₽/км</span> : <span className="nw">от&nbsp;{formatRub(CITY_FROM)}</span>}
           </p>
           <p className="border-l border-line pl-4 text-[14px] leading-snug text-muted lg:pl-5 lg:text-[15px]">

@@ -229,7 +229,7 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
   const sharedFirst = wantShared && mode === 'intercity';
 
   return (
-    <section id="calc" aria-label="Расчёт стоимости" className="pt-6 pb-12 lg:pt-10 lg:pb-16">
+    <section id="calc" aria-label="Расчёт стоимости" className="pt-4 pb-12 sm:pt-6 lg:pt-10 lg:pb-16">
       <div className="wrap flex flex-col lg:grid lg:grid-cols-12 lg:gap-x-10 xl:gap-x-14">
         {/* заголовок и тариф */}
         <div className="order-1 min-w-0 lg:col-span-5 lg:row-start-1 lg:self-center">{heading}</div>
@@ -248,7 +248,7 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
         </div>
 
         {/* форма */}
-        <div className="order-2 mt-7 min-w-0 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-8">
+        <div className="order-2 mt-5 min-w-0 sm:mt-7 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-8">
           <div role="tablist" aria-label="Тип перевозки" className="tabs border-b-0">
             {(['intercity', 'city'] as const).map((m) => (
               <button key={m} role="tab" type="button" aria-selected={mode === m} onClick={() => switchMode(m)} className="tab">
@@ -298,7 +298,7 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
               </div>
             )}
 
-            <button id="calc-submit" type="button" onClick={onCalculate} className="btn-primary h-[56px] w-full text-[17px] md:h-auto md:min-h-[66px] md:w-auto md:px-9" disabled={routeLoading}>
+            <button id="calc-submit" type="button" onClick={onCalculate} className="btn-dark h-[56px] w-full text-[17px] md:h-auto md:min-h-[66px] md:w-auto md:px-9" disabled={routeLoading}>
               {routeLoading ? 'Считаем маршрут…' : 'Рассчитать стоимость'}
             </button>
           </div>
