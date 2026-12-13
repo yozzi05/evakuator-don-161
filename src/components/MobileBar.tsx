@@ -63,14 +63,14 @@ export default function MobileBar() {
       inert={!visible}
       className={`mobile-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white transition-transform duration-200 lg:hidden ${visible ? 'translate-y-0' : 'pointer-events-none translate-y-full'}`}
     >
-      <a href={SITE.phoneHref} className="btn-dark h-[52px]" aria-label={`Позвонить: ${SITE.phoneDisplay}`}>
+      <a href={SITE.phoneHref} className="btn-primary h-[52px]" aria-label={`Позвонить: ${SITE.phoneDisplay}`}>
         <PhoneIcon size={20} />
         <span>Позвонить</span>
       </a>
       {canOrder ? (
-        <button type="button" className="btn-primary h-[52px]" onClick={() => openOrder({ service: 'individual', calc: snapshot! })}>Оформить</button>
+        <button type="button" className="btn-dark h-[52px]" onClick={() => openOrder({ service: 'individual', calc: snapshot! })}>Оформить</button>
       ) : (
-        <button type="button" className="btn-primary h-[52px]" onClick={calc}>Рассчитать</button>
+        <button type="button" className="btn-dark h-[52px]" onClick={calc}>Рассчитать</button>
       )}
     </div>
   );
