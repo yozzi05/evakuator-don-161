@@ -7,6 +7,8 @@ import { join, relative, sep } from 'node:path';
 
 const repo = process.env.PAGES_REPO || 'evakuator-don-161';
 const owner = process.env.PAGES_OWNER || 'yozzi05';
+// Свой домен (эвакуатор-дон.рф в punycode). PAGES_DOMAIN="" — сборка под адрес github.io/<репозиторий>.
+const domain = process.env.PAGES_DOMAIN ?? 'xn----7sbagn7ayfcruk0k.xn--p1ai';
 const moved = ['src/app/api', 'src/app/sitemap.ts', 'src/app/robots.ts'];
 const stash = '.pages-stash';
 
@@ -20,11 +22,12 @@ try {
       ...process.env,
       STATIC_EXPORT: 'true',
       NEXT_PUBLIC_STATIC_EXPORT: 'true',
-      NEXT_PUBLIC_BASE_PATH: `/${repo}`,
-      NEXT_PUBLIC_SITE_URL: `https://${owner}.github.io/${repo}`,
+      NEXT_PUBLIC_BASE_PATH: domain ? '' : `/${repo}`,
+      NEXT_PUBLIC_SITE_URL: domain ? `https://${domain}` : `https://${owner}.github.io/${repo}`,
     },
   });
   writeFileSync('out/.nojekyll', '');
+  if (domain) writeFileSync('out/CNAME', `${domain}\n`);
   flattenSegments('out');
 } finally {
   moved.forEach((p, i) => existsSync(`${stash}/${i}`) && renameSync(`${stash}/${i}`, p));

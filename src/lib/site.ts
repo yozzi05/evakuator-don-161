@@ -10,7 +10,7 @@ export const SITE = {
   hours: 'Круглосуточно',
   payment: ['наличными', 'картой', 'безналичным расчётом'],
   // Публичный адрес сайта. Для canonical и sitemap.
-  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://xn----7sbagd9b3abarbnhgg0n.xn--p1ai').replace(/\/$/, ''),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://xn----7sbagn7ayfcruk0k.xn--p1ai').replace(/\/$/, ''),
   // Индексация разрешается только явным SITE_INDEXABLE=true (боевой запуск).
   indexable: process.env.SITE_INDEXABLE === 'true',
 } as const;

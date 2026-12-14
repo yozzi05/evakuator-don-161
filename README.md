@@ -28,7 +28,7 @@ npm run build && npm start
 
 ## Демоверсия на GitHub Pages
 
-https://yozzi05.github.io/evakuator-don-161/ — собирается автоматически при push в `main`
+https://эвакуатор-дон.рф/ (GitHub Pages) — собирается автоматически при push в `main`
 (`.github/workflows/pages.yml`, локально: `npm run build:pages` → папка `out/`).
 
 У Pages нет сервера, поэтому в этой версии:
