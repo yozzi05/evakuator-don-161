@@ -18,7 +18,7 @@ export function OperatorBlock() {
   return (
     <>
       <ul>
-        <li>Оператор: {OPERATOR.legalName || `«${SITE.name}»`}{OPERATOR.inn && `, ИНН ${OPERATOR.inn}`}{OPERATOR.ogrn && `, ОГРН ${OPERATOR.ogrn}`}</li>
+        <li>Оператор: {OPERATOR.legalName || `«${SITE.name}»`}{OPERATOR.inn && `, ИНН ${OPERATOR.inn}`}{OPERATOR.ogrn && `, ${OPERATOR.legalName.startsWith('ИП') ? 'ОГРНИП' : 'ОГРН'} ${OPERATOR.ogrn}`}</li>
         <li>Адрес: {SITE.address}</li>
         <li>Телефон: <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a></li>
         {OPERATOR.email && <li>Электронная почта: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a></li>}
