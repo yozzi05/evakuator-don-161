@@ -38,7 +38,7 @@ https://эвакуатор-дон.рф/ (GitHub Pages) — собирается 
 - на своём домене сайт открыт для индексации: `robots.txt` и `sitemap.xml` собираются из готовых страниц.
 
 Настройки в GitHub: Settings → Secrets and variables → Actions → Variables:
-- `YM_ID` — номер счётчика Яндекс Метрики. Счётчик подключается только после согласия посетителя.
+- `YM_ID` — номер счётчика Яндекс Метрики. Сведения о cookie и Метрике — строкой в подвале сайта.
   Цели для Директа (тип «JavaScript-событие»): `call`, `max`, `calc`, `order_open`, `order_send`, `geo`.
 - `OPERATOR_LEGAL_NAME`, `OPERATOR_INN`, `OPERATOR_OGRN`, `OPERATOR_EMAIL` — реквизиты оператора в документах.
 

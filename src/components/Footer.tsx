@@ -81,6 +81,11 @@ export default function Footer() {
             ))}
           </ul>
         </div>
+        <p className="wrap pb-6 text-[13px] leading-relaxed text-white/45">
+          Сайт использует cookie и сервис веб-аналитики Яндекс Метрика, чтобы понимать, как им пользуются, и улучшать работу.
+          Продолжая пользоваться сайтом, вы соглашаетесь с этим. Отключить cookie можно в настройках браузера —{' '}
+          <Link href="/cookies/" className="underline underline-offset-2 hover:text-white">подробнее</Link>.
+        </p>
       </div>
     </footer>
   );

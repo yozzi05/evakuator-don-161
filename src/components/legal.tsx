@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import PageHeader from './PageHeader';
 import { OPERATOR, SITE } from '@/lib/site';
 
-export const LEGAL_VERSION = '14.12.2026';
+export const LEGAL_VERSION = '15.12.2026';
 
 export function LegalPage({ path, title, children }: { path: string; title: string; children: ReactNode }) {
   return (
