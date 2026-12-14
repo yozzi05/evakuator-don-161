@@ -1,8 +1,10 @@
 'use client';
 
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch, STATIC_EXPORT } from '@/lib/api-client';
+import { leadText } from '@/lib/lead-text';
+import { goal, GOALS } from '@/lib/metrika';
 import Link from 'next/link';
-import { PhoneIcon } from '@/components/icons';
+import { ChatIcon, PhoneIcon } from '@/components/icons';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CONDITIONS, M4_DIRECTIONS, PHOTO_LIMITS, WAIT_OPTIONS, type LeadInput } from '@/lib/lead-schema';
 import { CITY_CATEGORIES, CITY_GROUPS, findCategory, formatRub, HEAVY_MASS_T } from '@/lib/pricing';
@@ -40,6 +42,7 @@ const EMPTY: Draft = {
 type Result =
   | { kind: 'accepted' | 'duplicate'; message?: string }
   | { kind: 'demo'; message: string }
+  | { kind: 'max'; text: string }
   | { kind: 'error'; message: string; field?: string };
 
 function loadDraft(): Draft {
@@ -183,6 +186,12 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
       payload.m4 = request.m4;
     }
 
+    // без сервера (GitHub Pages) заявка уходит диспетчеру через MAX готовым текстом
+    if (STATIC_EXPORT) {
+      setResult({ kind: 'max', text: leadText(payload, { total: calc?.quote.total, photos: photos.length }) });
+      return;
+    }
+
     const fd = new FormData();
     fd.set('payload', JSON.stringify(payload));
     photos.forEach((p) => fd.append('photos', p));
@@ -193,6 +202,7 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
       const data = (await res.json().catch(() => ({}))) as { status?: string; message?: string; field?: string };
       if (data.status === 'accepted' || data.status === 'duplicate') {
         localStorage.removeItem(DRAFT_KEY);
+        if (data.status === 'accepted') goal(GOALS.orderSend, { service: request.service, via: 'form' });
         setResult({ kind: data.status, message: data.message });
       } else if (data.status === 'demo') {
         setResult({ kind: 'demo', message: data.message ?? 'Деморежим' });
@@ -223,13 +233,15 @@ export default function OrderDialog({ request, onClose }: { request: OrderReques
     >
       <div className="flex h-full max-h-[inherit] flex-col">
         <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
-          <h2 id={`${id}-t`} className="text-[19px] font-semibold tracking-[-0.01em] sm:text-[22px]">{done ? 'Заявка' : title}</h2>
+          <h2 id={`${id}-t`} className="text-[19px] font-semibold tracking-[-0.01em] sm:text-[22px]">{result?.kind === 'max' ? 'Последний шаг' : done ? 'Заявка' : title}</h2>
           <button type="button" onClick={onClose} className="btn -mr-2 min-h-12 min-w-12 px-0 text-muted hover:text-ink" aria-label="Закрыть">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
         </header>
 
-        {done ? (
+        {result?.kind === 'max' ? (
+          <MaxHandoff text={result.text} service={request.service} onSent={() => localStorage.removeItem(DRAFT_KEY)} />
+        ) : done ? (
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
             {result.kind === 'demo' ? (
               <>
@@ -434,6 +446,51 @@ function Row({ k, v }: { k: string; v: string }) {
     <div className="flex justify-between gap-4 py-2.5">
       <dt className="text-muted">{k}</dt>
       <dd className="text-right font-medium">{v}</dd>
+    </div>
+  );
+}
+
+/** Передача готовой заявки в чат MAX: текст копируется, чат открывается в новой вкладке. */
+function MaxHandoff({ text, service, onSent }: { text: string; service: string; onSent: () => void }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <p className="text-[17px] font-semibold">Отправьте заявку диспетчеру в MAX</p>
+      <p className="mt-1.5 text-[15px] text-ink-2">
+        Мы подготовили текст заявки. Нажмите кнопку — текст скопируется и откроется чат. Вставьте его в сообщение и отправьте: диспетчер ответит и подтвердит цену.
+      </p>
+      <a
+        href={SITE.maxHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-primary mt-5 w-full"
+        onClick={() => {
+          copy();
+          onSent();
+          goal(GOALS.orderSend, { service, via: 'max' });
+        }}
+      >
+        <ChatIcon size={20} />
+        Скопировать и открыть MAX
+      </a>
+      <p className="mt-2 min-h-5 text-[14px] text-muted" aria-live="polite">
+        {copied === true && 'Текст скопирован — вставьте его в чат.'}
+        {copied === false && 'Не удалось скопировать автоматически — выделите текст ниже и скопируйте.'}
+      </p>
+      <textarea readOnly value={text} rows={8} aria-label="Текст заявки" className="input mt-2 min-h-40 py-3 text-[15px]" onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" className="link mt-2 min-h-10 text-[15px]" onClick={copy}>Скопировать текст</button>
+      <div className="mt-5 border-t border-line pt-5">
+        <p className="text-[15px] text-ink-2">Нет MAX или срочно — позвоните, диспетчер на связи круглосуточно.</p>
+        <a href={SITE.phoneHref} className="btn-dark mt-3 w-full"><PhoneIcon size={18} /><span className="tel">{SITE.phoneDisplay}</span></a>
+      </div>
     </div>
   );
 }

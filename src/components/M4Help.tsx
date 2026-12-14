@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { M4_DIRECTIONS } from '@/lib/lead-schema';
 import { SITE } from '@/lib/site';
+import { goal, GOALS } from '@/lib/metrika';
 import { useOrder } from './order/OrderProvider';
 import { LocateIcon, PhoneIcon } from './icons';
 
@@ -20,7 +21,10 @@ export default function M4Help() {
     if (!('geolocation' in navigator)) return setGeo({ status: 'unsupported' });
     setGeo({ status: 'asking' });
     navigator.geolocation.getCurrentPosition(
-      (p) => setGeo({ status: 'ok', lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
+      (p) => {
+        goal(GOALS.geo);
+        setGeo({ status: 'ok', lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy });
+      },
       (e) => setGeo({ status: e.code === e.PERMISSION_DENIED ? 'denied' : 'error' }),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );

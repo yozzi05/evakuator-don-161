@@ -5,6 +5,7 @@ import Footer from '@/components/Footer';
 import MobileBar from '@/components/MobileBar';
 import OrderProvider from '@/components/order/OrderProvider';
 import JsonLd from '@/components/JsonLd';
+import Metrika from '@/components/Metrika';
 import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <Footer />
           <MobileBar />
         </OrderProvider>
+        <Metrika />
         <JsonLd
           data={{
             '@context': 'https://schema.org',

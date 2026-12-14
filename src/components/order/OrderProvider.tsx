@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { GeoPoint } from '@/lib/geo';
 import type { Extras, Quote } from '@/lib/pricing';
 import OrderDialog from './OrderDialog';
+import { goal, GOALS } from '@/lib/metrika';
 
 export interface CalcSnapshot {
   mode: 'intercity' | 'city';
@@ -49,7 +50,10 @@ export default function OrderProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [request, setRequest] = useState<OrderRequest | null>(null);
   const [wantShared, setWantShared] = useState(false);
-  const openOrder = useCallback((r: OrderRequest) => setRequest(r), []);
+  const openOrder = useCallback((r: OrderRequest) => {
+    goal(GOALS.orderOpen, { service: r.service });
+    setRequest(r);
+  }, []);
   const value = useMemo(
     () => ({ snapshot, setSnapshot, openOrder, orderOpen: !!request, wantShared, setWantShared }),
     [snapshot, openOrder, request, wantShared],

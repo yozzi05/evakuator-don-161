@@ -1,8 +1,9 @@
 // Статическая сборка для GitHub Pages (без сервера).
 // Временно убирает серверные маршруты (API, sitemap, robots), собирает out/ и возвращает всё на место.
-// Индексация закрыта метатегом robots noindex на каждой странице (SITE_INDEXABLE не задан).
+// На своём домене сайт индексируется: robots.txt и sitemap.xml собираются из готовых страниц.
+// Под адресом github.io/<репозиторий> индексация закрыта (noindex на каждой странице).
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const repo = process.env.PAGES_REPO || 'evakuator-don-161';
@@ -24,10 +25,15 @@ try {
       NEXT_PUBLIC_STATIC_EXPORT: 'true',
       NEXT_PUBLIC_BASE_PATH: domain ? '' : `/${repo}`,
       NEXT_PUBLIC_SITE_URL: domain ? `https://${domain}` : `https://${owner}.github.io/${repo}`,
+      SITE_INDEXABLE: domain ? 'true' : 'false',
+      NEXT_PUBLIC_YM_ID: process.env.NEXT_PUBLIC_YM_ID ?? '',
     },
   });
   writeFileSync('out/.nojekyll', '');
-  if (domain) writeFileSync('out/CNAME', `${domain}\n`);
+  if (domain) {
+    writeFileSync('out/CNAME', `${domain}\n`);
+    writeSeoFiles(`https://${domain}`);
+  } else writeFileSync('out/robots.txt', 'User-agent: *\nDisallow: /\n');
   flattenSegments('out');
 } finally {
   moved.forEach((p, i) => existsSync(`${stash}/${i}`) && renameSync(`${stash}/${i}`, p));
@@ -51,4 +57,41 @@ function copyFlat(segDir, parent) {
     if (statSync(full).isDirectory()) copyFlat(full, parent);
     else copyFileSync(full, join(parent, relative(parent, full).split(sep).join('.')));
   }
+}
+
+// robots.txt и sitemap.xml: все собранные страницы, кроме 404 и страниц с noindex.
+function writeSeoFiles(siteUrl) {
+  const pages = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (!name.startsWith('_next') && !name.startsWith('__next')) walk(full);
+      } else if (name === 'index.html') {
+        const html = readFileSync(full, 'utf8');
+        if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
+        const rel = relative('out', dir).split(sep).join('/');
+        pages.push(rel ? `/${rel}/` : '/');
+      }
+    }
+  };
+  walk('out');
+  pages.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
+  const today = new Date().toISOString().slice(0, 10);
+  const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/uslugi/') || p.startsWith('/napravleniya/') || p === '/rayony/' ? '0.8' : '0.5');
+  const urls = pages.map((p) => `  <url><loc>${siteUrl}${encodeURI(p)}</loc><lastmod>${today}</lastmod><priority>${prio(p)}</priority></url>`);
+  writeFileSync('out/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+  writeFileSync(
+    'out/robots.txt',
+    [
+      'User-agent: *',
+      'Allow: /',
+      // метки рекламы не создают дубли страниц в Яндексе
+      'Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&ysclid&gclid',
+      '',
+      `Sitemap: ${siteUrl}/sitemap.xml`,
+      '',
+    ].join('\n'),
+  );
+  console.log(`sitemap.xml: ${pages.length} страниц`);
 }

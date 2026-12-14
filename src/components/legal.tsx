@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import PageHeader from './PageHeader';
 import { OPERATOR, SITE } from '@/lib/site';
 
-export const LEGAL_VERSION = '12.12.2026';
+export const LEGAL_VERSION = '14.12.2026';
 
 export function LegalPage({ path, title, children }: { path: string; title: string; children: ReactNode }) {
   return (
@@ -15,7 +15,6 @@ export function LegalPage({ path, title, children }: { path: string; title: stri
 }
 
 export function OperatorBlock() {
-  const missing = !OPERATOR.legalName || !OPERATOR.inn;
   return (
     <>
       <ul>
@@ -23,13 +22,8 @@ export function OperatorBlock() {
         <li>Адрес: {SITE.address}</li>
         <li>Телефон: <a href={SITE.phoneHref}>{SITE.phoneDisplay}</a></li>
         {OPERATOR.email && <li>Электронная почта: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a></li>}
-        <li>Сайт: {SITE.url.replace('https://', '')}</li>
+        <li>Сайт: {SITE.domain}</li>
       </ul>
-      {missing && (
-        <p className="border-l-2 border-line pl-4 text-[15px] text-muted">
-          Полное наименование, ИНН и ОГРН оператора на исходном сайте не опубликованы. Владелец сайта добавит их до публикации.
-        </p>
-      )}
     </>
   );
 }

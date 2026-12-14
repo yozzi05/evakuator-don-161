@@ -7,6 +7,7 @@ import { DIRECTIONS } from '@/lib/directions';
 import type { GalleryItem } from '@/lib/gallery';
 import { calcIntercity, CITY_CATEGORIES, formatRub, INTERCITY } from '@/lib/pricing';
 import { SITE } from '@/lib/site';
+import { goal, GOALS } from '@/lib/metrika';
 import { useOrder } from './order/OrderProvider';
 import { FOCUS_TO_EVENT } from './calc/Calculator';
 import { ArrowLeft, ArrowRight, LocateIcon, PhoneIcon } from './icons';
@@ -90,6 +91,7 @@ export function SendLocationButton() {
     navigator.geolocation.getCurrentPosition(
       (p) => {
         setState('idle');
+        goal(GOALS.geo);
         openOrder({ service: 'help', m4: { km: '', direction: 'unknown', landmark: '', coords: { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy } } });
       },
       (e) => setState(e.code === e.PERMISSION_DENIED ? 'denied' : 'error'),

@@ -15,6 +15,7 @@ import { formatDuration } from '@/lib/format';
 import { useOrder } from '@/components/order/OrderProvider';
 import { ChevronDown, SwapHIcon, SwapIcon } from '@/components/icons';
 import { T } from '@/lib/typo';
+import { goal, GOALS } from '@/lib/metrika';
 import PlaceInput, { type PlaceInputHandle } from './PlaceInput';
 import CategoryField, { type CategoryFieldHandle } from './CategoryField';
 
@@ -167,6 +168,16 @@ export default function Calculator({ heading, media, initialMode = 'intercity', 
       distanceSource: mode === 'intercity' ? (useManual ? 'manual' : 'route') : undefined,
     });
   }, [quote, mode, from, to, extras, categoryId, useManual, setSnapshot]);
+
+  // цель «калькулятор показал цену» — один раз на маршрут или тип транспорта
+  const goalKey = useRef('');
+  useEffect(() => {
+    if (!quote) return;
+    const key = mode === 'city' ? `city:${categoryId}` : `${currentKey}:${quote.distanceKm}`;
+    if (goalKey.current === key) return;
+    goalKey.current = key;
+    goal(GOALS.calc, { mode, total: quote.total ?? 0 });
+  }, [quote, mode, categoryId, currentKey]);
 
   function scrollToResult() {
     requestAnimationFrame(() => {

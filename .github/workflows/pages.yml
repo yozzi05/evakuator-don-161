@@ -26,6 +26,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:pages
+        env:
+          # номер счётчика Яндекс Метрики: Settings → Secrets and variables → Actions → Variables → YM_ID
+          NEXT_PUBLIC_YM_ID: ${{ vars.YM_ID }}
+          # реквизиты оператора персональных данных для документов (Variables: OPERATOR_*)
+          OPERATOR_LEGAL_NAME: ${{ vars.OPERATOR_LEGAL_NAME }}
+          OPERATOR_INN: ${{ vars.OPERATOR_INN }}
+          OPERATOR_OGRN: ${{ vars.OPERATOR_OGRN }}
+          OPERATOR_EMAIL: ${{ vars.OPERATOR_EMAIL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
