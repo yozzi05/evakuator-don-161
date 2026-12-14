@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: SITE.name, template: `%s — ${SITE.name}` },
   formatDetection: { telephone: false },
+  // подтверждение прав в Яндекс Вебмастере
+  verification: { yandex: '2909b4d62595860f' },
 };
 
 export const viewport: Viewport = {
