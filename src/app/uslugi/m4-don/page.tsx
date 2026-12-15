@@ -4,7 +4,7 @@ import { CallStrip, Faq, Section } from '@/components/sections';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
-  title: 'Эвакуатор на трассе М-4 «Дон» — помощь при поломке',
+  title: 'Эвакуатор на трассе М-4 «Дон», Ростов — круглосуточно',
   description: 'Сломались на трассе М-4 «Дон» в районе Ростова? Позвоните диспетчеру 24/7 или отправьте километр, направление, ориентир или координаты — без адреса назначения.',
   path: '/uslugi/m4-don/',
 });
@@ -14,7 +14,7 @@ export default function Page() {
     <>
       <PageHeader
         crumbs={[{ href: '/uslugi/', label: 'Услуги' }, { href: '/uslugi/m4-don/', label: 'М-4 «Дон»' }]}
-        title="Помощь на трассе М-4 «Дон»"
+        title="Эвакуатор на трассе М-4 «Дон»"
         intro="Укажите километр трассы или отправьте своё местоположение диспетчеру. Или просто позвоните — на связи круглосуточно."
       />
       <div className="wrap pb-10">

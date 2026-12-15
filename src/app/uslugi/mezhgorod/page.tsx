@@ -8,8 +8,8 @@ import { Faq, FAQ_ITEMS, Section, SharedSection, StepsAndPayment, TariffsBlock }
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
-  title: 'Межгород: перевозка авто на эвакуаторе из Ростова-на-Дону',
-  description: 'Эвакуатор из Ростова-на-Дону и области в Краснодар, Москву, Волгоград и другие города и обратно. Расчёт по дорожному маршруту: 60 ₽/км в одну сторону + погрузка от 1 490 ₽.',
+  title: 'Эвакуатор межгород из Ростова-на-Дону — цена от 60 ₽/км',
+  description: 'Междугородний эвакуатор из Ростова: Краснодар, Москва, Волгоград и другие города. От 60 ₽/км в одну сторону, погрузка от 1 490 ₽. Расчёт цены онлайн, 24/7.',
   path: '/uslugi/mezhgorod/',
   image: 'minibus',
 });
@@ -19,7 +19,7 @@ export default function Page() {
     <>
       <Breadcrumbs items={[{ href: '/uslugi/', label: 'Услуги' }, { href: '/uslugi/mezhgorod/', label: 'Межгород' }]} />
       <Calculator
-        heading={<HeroHeading title="Эвакуатор из Ростова в другие города" subtitle="Считаем по дороге в одну сторону, для любого транспорта. Обратно в Ростов тоже возим." />}
+        heading={<HeroHeading title="Эвакуатор межгород из Ростова-на-Дону" subtitle="Считаем по дороге в одну сторону, для любого транспорта. Обратно в Ростов тоже возим." />}
         media={<HeroPhoto photo="mercedes" />}
       />
       <Section id="tarif" tone="surface" title="Как считается цена">

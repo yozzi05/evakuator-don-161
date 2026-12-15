@@ -6,7 +6,7 @@ import { Faq, Section } from '@/components/sections';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
-  title: 'Попутная перевозка автомобиля на эвакуаторе из Ростова',
+  title: 'Попутный эвакуатор из Ростова-на-Дону — межгород',
   description: 'Попутный эвакуатор из Ростова-на-Дону и области в другие города и обратно при гибких датах. Цена индивидуальна, рассчитайте обычную стоимость и отправьте запрос.',
   path: '/uslugi/poputnaya-perevozka/',
   image: 'suv',

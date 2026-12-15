@@ -71,6 +71,8 @@ function writeSeoFiles(siteUrl) {
         const html = readFileSync(full, 'utf8');
         if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
         const rel = relative('out', dir).split(sep).join('/');
+        // документы открыты для поиска, но в карте сайта не нужны
+        if (['privacy', 'cookies', 'soglasie-na-obrabotku-personalnyh-dannyh'].includes(rel)) continue;
         pages.push(rel ? `/${rel}/` : '/');
       }
     }
@@ -87,7 +89,7 @@ function writeSeoFiles(siteUrl) {
       'User-agent: *',
       'Allow: /',
       // метки рекламы не создают дубли страниц в Яндексе
-      'Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&ysclid&gclid',
+      'Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&ysclid&gclid&obratno',
       '',
       `Sitemap: ${siteUrl}/sitemap.xml`,
       '',

@@ -6,7 +6,8 @@ import MobileBar from '@/components/MobileBar';
 import OrderProvider from '@/components/order/OrderProvider';
 import JsonLd from '@/components/JsonLd';
 import Metrika from '@/components/Metrika';
-import { SITE } from '@/lib/site';
+import { CITY_FROM } from '@/lib/pricing';
+import { OPERATOR, SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -41,7 +42,14 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           data={{
             '@context': 'https://schema.org',
             '@type': 'AutomotiveBusiness',
+            '@id': `${SITE.url}/#organization`,
             name: SITE.name,
+            ...(OPERATOR.legalName && { legalName: OPERATOR.legalName }),
+            ...(OPERATOR.inn && { taxID: OPERATOR.inn }),
+            image: `${SITE.url}/images/fleet/og-mercedes.jpg`,
+            priceRange: `от ${CITY_FROM} ₽`,
+            currenciesAccepted: 'RUB',
+            paymentAccepted: 'Наличные, банковская карта, безналичный расчёт',
             telephone: '+79895128631',
             url: SITE.url,
             address: { '@type': 'PostalAddress', streetAddress: 'ул. Максима Горького, 54/104', addressLocality: 'Ростов-на-Дону', addressCountry: 'RU' },

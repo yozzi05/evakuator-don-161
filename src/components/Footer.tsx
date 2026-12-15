@@ -11,6 +11,10 @@ const COLS = [
       ['/rayony/', 'По Ростову'],
       ['/uslugi/m4-don/', 'Помощь на М-4 «Дон»'],
       ['/uslugi/poputnaya-perevozka/', 'Попутная перевозка'],
+      ['/uslugi/evakuaciya-posle-dtp/', 'После ДТП'],
+      ['/uslugi/mototehnika/', 'Мотоциклы'],
+      ['/uslugi/gazeli-i-kommercheskiy-transport/', 'Газели и грузовики'],
+      ['/uslugi/spectehnika/', 'Спецтехника'],
     ],
   },
   {

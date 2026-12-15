@@ -15,7 +15,7 @@ export default function Page() {
     <>
       <PageHeader
         crumbs={[{ href: '/avtopark/', label: 'Автопарк' }]}
-        title="Автопарк"
+        title="Автопарк эвакуаторов"
         intro="Эвакуаторы со сдвижной платформой — на фото наши рейсы. Для техники тяжелее 5 т платформу диспетчер подберёт по массе и габаритам."
       />
       <div className="wrap pb-16 md:pb-24">

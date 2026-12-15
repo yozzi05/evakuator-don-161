@@ -165,6 +165,46 @@ export function TariffsBlock({ full }: { full?: boolean }) {
   );
 }
 
+/** Цены по Ростову для выбранных групп транспорта. */
+export function CategoryPrices({ groups }: { groups: string[] }) {
+  return (
+    <div className={groups.length > 1 ? 'grid gap-10 md:grid-cols-2 lg:gap-14' : 'max-w-[820px]'}>
+      {groups.map((g) => (
+        <div key={g}>
+          <h3 className="text-[14px] font-medium text-muted">{g}</h3>
+          <dl className="rule mt-1 border-y border-line">
+            {CITY_CATEGORIES.filter((c) => c.group === g).map((c) => <Row key={c.id} k={c.label} v={c.price ? `от ${formatRub(c.price)}` : 'договорная'} />)}
+          </dl>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Таблица «параметр — значение». */
+export function PriceList({ rows }: { rows: [string, string][] }) {
+  return <dl className="rule max-w-[820px] border-y border-line">{rows.map(([k, v]) => <Row key={k} k={k} v={v} />)}</dl>;
+}
+
+/** Микроразметка услуги с ценой «от». */
+export function ServiceJsonLd({ name, description, path, priceFrom, area }: { name: string; description: string; path: string; priceFrom: number; area: string[] }) {
+  return (
+    <JsonLd
+      data={{
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        name,
+        description,
+        serviceType: 'Эвакуация автомобилей',
+        url: SITE.url + path,
+        areaServed: area,
+        provider: { '@id': `${SITE.url}/#organization` },
+        offers: { '@type': 'Offer', priceCurrency: 'RUB', priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'RUB', minPrice: priceFrom } },
+      }}
+    />
+  );
+}
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline justify-between gap-6 py-3.5">

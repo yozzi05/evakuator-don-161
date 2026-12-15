@@ -4,6 +4,7 @@ import { CallStrip } from '@/components/sections';
 import { ArrowRight } from '@/components/icons';
 import { pageMeta } from '@/lib/seo';
 import { formatRub, INTERCITY } from '@/lib/pricing';
+import { SERVICES as VEHICLES } from '@/lib/services';
 
 export const metadata = pageMeta({
   title: 'Услуги эвакуатора в Ростове-на-Дону и межгород',
@@ -16,13 +17,13 @@ const SERVICES = [
   { href: '/uslugi/poputnaya-perevozka/', title: 'Попутная перевозка', text: 'Если дата не принципиальна, подберём эвакуатор, который уже едет в вашу сторону.' },
   { href: '/rayony/', title: 'По Ростову', text: 'В сервис, на стоянку или по вашему адресу. От 1\u00a0790\u00a0₽.' },
   { href: '/uslugi/m4-don/', title: 'Помощь на М-4 «Дон»', text: 'Отправьте километр трассы или геопозицию — диспетчер перезвонит.' },
-  { href: '/ceny/', title: 'Спецтехника и грузовики', text: 'Погрузчики, мини-экскаваторы, тракторы, грузовики, бытовки, манипулятор.' },
+  ...VEHICLES.map((v) => ({ href: `/uslugi/${v.slug}/`, title: v.nav, text: v.intro })),
 ];
 
 export default function Page() {
   return (
     <>
-      <PageHeader crumbs={[{ href: '/uslugi/', label: 'Услуги' }]} title="Услуги эвакуатора" intro="Перевозим из Ростова и области в другие города и обратно, работаем по городу и на трассе М-4." />
+      <PageHeader crumbs={[{ href: '/uslugi/', label: 'Услуги' }]} title="Услуги эвакуатора в Ростове-на-Дону" intro="Перевозим из Ростова и области в другие города и обратно, работаем по городу и на трассе М-4." />
       <div className="wrap pb-16">
         <ul className="rule border-y border-line">
           {SERVICES.map((s) => (

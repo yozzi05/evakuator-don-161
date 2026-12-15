@@ -14,7 +14,7 @@ export default function Page() {
     <>
       <PageHeader
         crumbs={[{ href: '/napravleniya/', label: 'Направления' }]}
-        title="Направления"
+        title="Направления эвакуатора из Ростова"
         intro="Цена по дорожному маршруту от центра до центра города. Другой город можно ввести в калькуляторе на главной."
       />
       <div className="wrap pb-16 md:pb-20">
