@@ -42,7 +42,7 @@ export default function Page() {
           {ROSTOV_DISTRICTS.map((d) => <li key={d} className="border-b border-line py-3.5 text-[17px] font-medium">{d}</li>)}
         </ul>
       </Section>
-      <Section title="Сколько стоит эвакуатор по Ростову" intro="Цена зависит от типа транспорта. Километры и погрузка по городу отдельно не считаются.">
+      <Section title="Сколько стоит эвакуатор по Ростову" intro="Цена зависит от типа транспорта. Доплата возможна за сложную погрузку и заблокированные колёса.">
         <CategoryPrices groups={['Легковые', 'Коммерческий транспорт']} />
       </Section>
       <Section tone="surface" title="Города области" intro="Между Ростовом и городами области — межгородской тариф: 60 ₽/км в одну сторону плюс погрузка от 1 490 ₽.">
