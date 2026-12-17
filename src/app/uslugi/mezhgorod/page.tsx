@@ -8,8 +8,8 @@ import { Faq, FAQ_ITEMS, Section, SharedSection, StepsAndPayment, TariffsBlock }
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
-  title: 'Эвакуатор межгород из Ростова-на-Дону — цена от 60 ₽/км',
-  description: 'Междугородний эвакуатор из Ростова: Краснодар, Москва, Волгоград и другие города. От 60 ₽/км в одну сторону, погрузка от 1 490 ₽. Расчёт цены онлайн, 24/7.',
+  title: 'Эвакуатор межгород из Ростова от 60 ₽/км — цена сразу на сайте',
+  description: 'Из Ростова в Краснодар от 17 870 ₽, в Волгоград от 29 930 ₽, в Москву от 66 290 ₽. Платите только в одну сторону. Диспетчер на связи 24/7.',
   path: '/uslugi/mezhgorod/',
   image: 'minibus',
 });
