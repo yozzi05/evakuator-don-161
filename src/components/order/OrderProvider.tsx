@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { GeoPoint } from '@/lib/geo';
 import type { Extras, Quote } from '@/lib/pricing';
+import { STATIC_EXPORT } from '@/lib/api-client';
 import OrderDialog from './OrderDialog';
+import QuickOrder from './QuickOrder';
 import { goal, GOALS } from '@/lib/metrika';
 
 export interface CalcSnapshot {
@@ -46,6 +48,9 @@ export function useOrder() {
   return ctx;
 }
 
+// без сервера (GitHub Pages) заявку принять некому: человек звонит или пишет в MAX
+const Dialog = STATIC_EXPORT ? QuickOrder : OrderDialog;
+
 export default function OrderProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [request, setRequest] = useState<OrderRequest | null>(null);
@@ -61,7 +66,7 @@ export default function OrderProvider({ children }: { children: ReactNode }) {
   return (
     <OrderContext.Provider value={value}>
       {children}
-      {request && <OrderDialog request={request} onClose={() => setRequest(null)} />}
+      {request && <Dialog request={request} onClose={() => setRequest(null)} />}
     </OrderContext.Provider>
   );
 }
