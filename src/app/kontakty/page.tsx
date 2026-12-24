@@ -1,10 +1,11 @@
+import { SITE } from '@/lib/site';
 import PageHeader from '@/components/PageHeader';
 import { BusinessBlock, ContactsBlock, Section } from '@/components/sections';
 import { pageMeta } from '@/lib/seo';
 
 export const metadata = pageMeta({
   title: 'Контакты диспетчерской эвакуатора в Ростове-на-Дону',
-  description: 'Круглосуточная диспетчерская «Эвакуатор-Дон-161»: +7 (989) 512-86-31. Ростов-на-Дону, ул. Максима Горького, 54/104. Оплата наличными, картой, безналичным расчётом.',
+  description: `Круглосуточная диспетчерская «Эвакуатор-Дон-161»: ${SITE.phoneDisplay}. Ростов-на-Дону, ул. Максима Горького, 54/104. Оплата наличными, картой, безналичным расчётом.`,
   path: '/kontakty/',
 });
 

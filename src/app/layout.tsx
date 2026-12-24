@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             priceRange: `от ${CITY_FROM} ₽`,
             currenciesAccepted: 'RUB',
             paymentAccepted: 'Наличные, банковская карта, безналичный расчёт',
-            telephone: '+79895128631',
+            telephone: SITE.phoneHref.replace('tel:', ''),
             url: SITE.url,
             address: { '@type': 'PostalAddress', streetAddress: 'ул. Максима Горького, 54/104', addressLocality: 'Ростов-на-Дону', addressCountry: 'RU' },
             openingHours: 'Mo-Su 00:00-24:00',

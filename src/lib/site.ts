@@ -2,8 +2,8 @@
 
 export const SITE = {
   name: 'Эвакуатор-Дон-161',
-  phoneDisplay: '+7 (989) 512-86-31',
-  phoneHref: 'tel:+79895128631',
+  phoneDisplay: '+7 (906) 427-45-44',
+  phoneHref: 'tel:+79064274544',
   // Чат диспетчера в мессенджере MAX (ссылка от владельца)
   maxHref: 'https://max.ru/u/f9LHodD0cOKzR8mkyrkXzm01bQ5jKgJPbYBhZhtXfPEhq9f0T4OhAKcNaw0',
   domain: 'эвакуатор-дон.рф',
