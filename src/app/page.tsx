@@ -7,7 +7,6 @@ import { BusinessBlock, CityAndHighway, Faq, Section, SharedSection, StepsAndPay
 import { GALLERY_HOME } from '@/lib/gallery';
 import { pageMeta } from '@/lib/seo';
 import { SITE } from '@/lib/site';
-import { PhoneIcon } from '@/components/icons';
 
 export const metadata = pageMeta({
   title: 'Эвакуатор в Ростове-на-Дону 24/7 от 1 790 ₽, межгород от 60 ₽/км',
@@ -23,13 +22,6 @@ export default function Home() {
           <HeroHeading
             title="Эвакуатор по Ростову и между городами"
             subtitle="Перевезём автомобиль из Ростова и области в другой город или обратно."
-            extra={
-              <a href={SITE.phoneHref} className="btn-primary mt-4 h-[48px] w-full sm:mt-6 sm:h-[52px] sm:w-auto lg:mt-8">
-                <PhoneIcon size={20} />
-                <span>Позвонить</span>
-                <span className="tel font-medium max-[359px]:hidden">{SITE.phoneDisplay}</span>
-              </a>
-            }
           />
         }
         media={<HeroPhoto photo="mercedes" />}
